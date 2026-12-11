@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etiketten für Niimbot</title>
+<meta name="claude:search" content="Etiketten-App für kleine Niimbot-Bluetooth-Drucker wie D11, D110 und D101. Man wählt aus Hunderten deutscher Vorlagen für Küche, Vorrat, Gefrierschrank, Kisten, Kabel, Büro, Schule und Geschenke, passt Text, Symbol, Schrift und Rahmen an und druckt direkt per Bluetooth oder speichert ein PNG. Schwarz-weiße Etikettenvorschau auf gelbem Grund, ähnlich einem Etikettendrucker-Programm.">
+<meta name="theme-color" content="#ffd84d">
+<style>
+/*FONTS*/
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#151515);--card:light-dark(#fff,#222);--ink:light-dark(#141414,#f2f0ea);--mute:light-dark(#6b675e,#a8a49b);--line:light-dark(#dedad0,#383838);--band:#ffd84d;--bandink:#141414;--acc:#e8452c;--accink:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Archivo",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--band);color:var(--bandink);padding:14px 16px 0;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:10px;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(24px,6vw,34px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em;flex:1}
+h1 small{display:block;font-size:14px;font-weight:500;letter-spacing:0;opacity:.75;margin-top:2px}
+.pchip{display:flex;align-items:center;gap:8px;border:2px solid var(--bandink);background:transparent;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:700;color:var(--bandink)}
+.pchip i,#pdot{width:10px;height:10px;border-radius:50%;background:#999;display:inline-block}
+.pchip[data-s=ok] i,#pdot[data-s=ok]{background:#14a44d}.pchip[data-s=busy] i,#pdot[data-s=busy]{background:#e8a317}.pchip[data-s=err] i,#pdot[data-s=err]{background:var(--acc)}
+.searchrow{display:flex;gap:8px;max-width:1240px;margin:12px auto 0}
+#search{flex:1;height:46px;border:2px solid var(--bandink);border-radius:12px;padding:0 14px;font-size:16px;background:#fffbe6;color:#141414}
+.btn{min-height:44px;border-radius:12px;border:2px solid var(--ink);background:transparent;padding:0 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+header .btn{border-color:var(--bandink);color:var(--bandink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.btn.dark{background:var(--bandink);color:var(--band);border-color:var(--bandink)}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+#cats{display:flex;gap:8px;padding:12px 0 14px;max-width:1240px;margin:0 auto}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid currentColor;background:transparent;font-weight:600;font-size:15px;white-space:nowrap}
+.chip svg{width:18px;height:18px;flex:none}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+header .chip{color:var(--bandink)}header .chip.on{background:var(--bandink);color:var(--band);border-color:var(--bandink)}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.bar{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;color:var(--mute);font-size:14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
+.card{background:var(--card);border-radius:14px;padding:10px;border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:transform .12s}
+.card:hover{transform:translateY(-2px)}
+.pv{background:#fff;border-radius:6px;box-shadow:0 0 0 1px #0002,0 2px 6px #0001;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.thumb{width:100%;height:100%;display:block;image-rendering:pixelated}
+.meta{display:flex;align-items:center;gap:6px;font-size:14px}
+.meta span{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta small{color:var(--mute);font-size:13px}
+.fav,.del{border:0;background:none;width:36px;height:36px;border-radius:8px;font-size:20px;color:var(--mute);margin:-6px -6px -6px 0}
+.fav.on{color:#e8a317}
+.empty{color:var(--mute);grid-column:1/-1;padding:40px 0;text-align:center}
+/* Editor */
+body[data-view=gallery] #edit,body[data-view=edit] #gal,body[data-view=edit] .searchrow,body[data-view=edit] #cats{display:none}
+#edit{padding-bottom:110px}
+.stage{background:var(--band);margin:-16px -16px 16px;padding:18px 16px 16px;position:sticky;top:var(--hh,64px);z-index:3}
+@media(min-width:900px){.stage{margin:0 0 16px;border-radius:18px}}
+.stagein{max-width:760px;margin:0 auto}
+#pv{width:100%;background:#fff;border-radius:10px;box-shadow:0 0 0 2px #14141433,0 10px 24px #14141433;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#pv canvas{width:100%;image-rendering:pixelated;display:block}
+.pvinfo{display:flex;justify-content:space-between;gap:10px;color:#141414b0;font-size:13px;margin-top:8px}
+#pvnote{color:#9a2512;font-weight:600}
+.ed{display:grid;gap:18px;max-width:760px;margin:0 auto}
+.grp h3{font-size:14px;font-weight:700;margin:0 0 8px;color:var(--mute)}
+.fld{display:grid;gap:4px;margin-bottom:10px}
+.fld span{font-size:14px;color:var(--mute);font-weight:600}
+textarea,select,input[type=number]{width:100%;font-size:16px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:46px;resize:vertical}
+textarea:focus,select:focus,input:focus{border-color:var(--ink);outline:none}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+#tokens .chip{min-height:36px;font-size:14px;border-style:dashed}
+#icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:240px;overflow:auto;padding:2px}
+.ic{height:52px;border-radius:10px;border:2px solid var(--line);background:#fff;color:#141414;display:flex;align-items:center;justify-content:center}
+.ic svg{width:32px;height:32px}.ic.on{border-color:var(--acc);background:#e8452c1a}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.tog input{width:22px;height:22px;accent-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.num{width:90px!important}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:6}
+.dockin{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.dock .pri{flex:1;min-height:54px;font-size:18px}
+#prog{font-size:13px;color:var(--mute);position:absolute;top:-22px;left:16px}
+.step{display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.step button{width:44px;height:50px;border:0;background:none;font-size:22px}
+.step input{width:44px!important;border:0!important;text-align:center;padding:0!important;min-height:0!important;-moz-appearance:textfield}
+.edtop{display:flex;gap:8px;max-width:760px;margin:0 auto 14px}
+.edtop .btn{flex:none}.edtop .sp{flex:1}
+/* Sheet */
+#scrim{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .2s;z-index:8}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;z-index:9;max-width:640px;margin:0 auto}
+body.sheet #scrim{opacity:1;pointer-events:auto}body.sheet #sheet{transform:none}
+#sheet h2{margin:0 0 4px;font-size:26px;line-height:1.1}
+.stat{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:12px 14px;margin:12px 0;font-weight:600}
+#sheet .grp{margin-top:18px}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:10;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-view="gallery">
+<header id="hdr">
+  <div class="top">
+    <h1>Etiketten <small><span id="total">450</span> Vorlagen · für Niimbot D11, D110, D101</small></h1>
+    <button class="pchip" id="pchip"><i></i><span id="pchipt">Drucker</span></button>
+  </div>
+  <div class="searchrow">
+    <input id="search" type="search" placeholder="Suchen: Zimt, Kabel, Weihnachten …" aria-label="Vorlagen suchen">
+    <button class="btn dark" id="newbtn">+ Leer</button>
+  </div>
+  <div id="cats" class="scroll"></div>
+</header>
+
+<main>
+  <section id="gal">
+    <div class="bar"><span id="count"></span><button class="btn" id="lastbtn" hidden>Zuletzt bearbeitet</button></div>
+    <div id="grid"></div>
+  </section>
+
+  <section id="edit">
+    <div class="edtop"><button class="btn" id="back">← Vorlagen</button><span class="sp"></span><button class="btn" id="undo" aria-label="Rückgängig">↶</button><button class="btn" id="favbtn">☆ Favorit</button></div>
+    <div class="stage"><div class="stagein">
+      <div id="pv"></div>
+      <div class="pvinfo"><span id="pvnote"></span><span id="pvdim"></span></div>
+    </div></div>
+    <div class="ed">
+      <div class="grp"><div id="fields"></div>
+        <div id="tokens" class="wrap" aria-label="Platzhalter einfügen">
+          <button class="chip" data-tok="{datum}">+ Heute</button><button class="chip" data-tok="{datum+3}">+ in 3 Tagen</button><button class="chip" data-tok="{datum+7}">+ in 1 Woche</button><button class="chip" data-tok="{datum+3M}">+ in 3 Monaten</button><button class="chip" data-tok="{datum+1J}">+ in 1 Jahr</button><button class="chip" data-tok="{nr}">+ Nummer</button>
+        </div>
+        <p class="hint">Mehrere Zeilen: einfach Enter drücken. Platzhalter wie {datum+5} werden beim Drucken mit dem echten Datum ersetzt.</p>
+      </div>
+      <div class="grp"><h3>Größe der Etiketten (Breite × Länge)</h3><select id="size"></select></div>
+      <div class="grp"><h3>Aufbau</h3><div id="lay" class="wrap"></div></div>
+      <div class="grp" id="iconbox"><h3>Symbol</h3><div id="igroups" class="scroll" style="display:flex;gap:8px;margin-bottom:8px"></div><div id="icons"></div></div>
+      <div class="grp"><h3>Schrift</h3><div id="fonts" class="wrap"></div></div>
+      <div class="grp"><h3>Rahmen &amp; Stil</h3><div id="frames" class="wrap"></div>
+        <div class="row" style="margin-top:8px"><div id="align" class="wrap"></div><label class="tog"><input type="checkbox" id="inv"> Weiß auf Schwarz</label></div>
+        <label class="fld" style="margin-top:8px"><span>Textgröße</span><input type="range" id="fs" min="40" max="100" step="5"></label>
+      </div>
+      <div class="grp"><h3>Anzahl</h3>
+        <div class="row"><div class="step"><button data-st="-1" aria-label="weniger">−</button><input type="number" id="copies" min="1" max="99" aria-label="Kopien"><button data-st="1" aria-label="mehr">+</button></div><span>Kopien je Etikett</span></div>
+        <label class="tog"><input type="checkbox" id="seq"> Fortlaufend nummerieren ({nr})</label>
+        <div class="row" id="seqbox"><span>von</span><input type="number" class="num" id="nfrom" min="0"><span>bis</span><input type="number" class="num" id="nto" min="0"></div>
+      </div>
+      <div class="grp row"><button class="btn" id="savebtn">Als Vorlage speichern</button><button class="btn" id="pngbtn">Als Bild (PNG)</button></div>
+    </div>
+    <div class="dock"><div class="dockin" style="position:relative"><span id="prog"></span><button class="btn" id="pchip2" onclick="document.getElementById('pchip').click()">Drucker</button><button class="btn pri" id="printbtn">Drucken</button></div></div>
+  </section>
+</main>
+
+<div id="scrim"></div>
+<div id="sheet" role="dialog" aria-label="Drucker">
+  <div class="row" style="justify-content:space-between"><h2>Drucker</h2><button class="btn" id="closesheet">Fertig</button></div>
+  <div class="stat"><span id="pdot"></span><span id="pstat">Nicht verbunden</span></div>
+  <div class="row"><button class="btn pri" id="connect">Verbinden</button><button class="btn" id="disconnect">Trennen</button></div>
+  <p class="hint">Drucker einschalten, Bluetooth am Handy an. Im Auswahlfenster deinen Drucker (z. B. „D110-…“) antippen. Nicht vorher in den Android-Bluetooth-Einstellungen koppeln – und die offizielle Niimbot-App schließen, sonst blockiert sie die Verbindung.</p>
+  <div class="grp"><h3>Druckdichte (Schwärze): <span id="dval"></span></h3><input type="range" id="density" min="1" max="5" step="1"></div>
+  <label class="tog"><input type="checkbox" id="flip"> Druck steht auf dem Kopf → um 180° drehen</label>
+  <details><summary>Erweitert</summary>
+    <label class="fld"><span>Druckverfahren</span><select id="task"></select></label>
+    <label class="fld"><span>Druckkopf-Breite in Pixeln (D11/D110: 96)</span><input type="number" id="head" min="48" max="600"></label>
+    <label class="fld"><span>Auflösung in dpi (meist 203, D11_H: 300)</span><input type="number" id="dpi" min="150" max="400"></label>
+    <p class="hint">Diese Werte werden beim Verbinden automatisch vom Drucker übernommen. Druck-Protokoll: niimbluelib (MIT) von MultiMote.</p>
+  </details>
+</div>
+<div id="toast" role="status"></div>
+
+<script>/*NIIMBLUE*/</script>
+<script>/*QRCODE*/</script>
+<script>/*ICONS*/</script>
+<script>/*TEMPLATES*/</script>
+<script>/*APP*/</script>
+<script>{
+const h=document.getElementById('hdr');new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',(document.body.dataset.view==='edit'?h.offsetHeight:0)+'px')).observe(h);
+document.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{const i=document.getElementById('copies');i.value=Math.max(1,Math.min(99,(+i.value||1)+ +b.dataset.st));i.dispatchEvent(new Event('input'))}));
+}</script>
+</body>
+</html>

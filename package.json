@@ -1,0 +1,14 @@
+{
+  "name": "niimbot-etiketten",
+  "private": true,
+  "description": "Etiketten-App für Niimbot D11/D110/D101 mit Vorlagen und Bluetooth-Druck im Browser",
+  "scripts": { "build": "node build.mjs && cp dist/index.html index.html" },
+  "devDependencies": {
+    "@mmote/niimbluelib": "0.50.0",
+    "qrcode-generator": "1.4.4",
+    "@material-symbols/svg-500": "*",
+    "@iconify-json/fluent-emoji-high-contrast": "*",
+    "@fontsource/archivo": "*", "@fontsource/oswald": "*", "@fontsource/fredoka": "*",
+    "@fontsource/caveat": "*", "@fontsource/roboto-slab": "*", "@fontsource/space-mono": "*"
+  }
+}

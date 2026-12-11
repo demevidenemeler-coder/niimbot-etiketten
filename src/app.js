@@ -67,7 +67,9 @@ function loadIcons() {
     i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/currentColor/g, '#000'));
   })));
 }
+let REC = null; // zeichnet beim Umwandeln in „Frei“ mit, wo was liegt
 function drawIcon(c, name, x, y, s) {
+  if (REC) REC.push({t: 'icon', icon: name, x, y, w: s, h: s, fill: c.fillStyle});
   const i = IMG[name] || IMG.label; if (!i) return;
   const white = String(c.fillStyle).toLowerCase() === '#ffffff';
   s = Math.round(s); x = Math.round(x); y = Math.round(y);
@@ -100,8 +102,10 @@ function text(c, str, b, o = {}) {
   c.textAlign = al === 'l' ? 'left' : al === 'r' ? 'right' : 'center';
   const x = al === 'l' ? b.x : al === 'r' ? b.x + b.w : b.x + b.w / 2;
   if (bo) { c.lineWidth = s * 0.032 * bo; c.lineJoin = 'round'; c.strokeStyle = c.fillStyle; }
+  const wt2 = Math.max(...lines.map(l => c.measureText(l).width));
+  if (REC) REC.push({t: 'text', s: str, x: al === 'l' ? b.x : al === 'r' ? b.x + b.w - wt2 : b.x + b.w / 2 - wt2 / 2, y: b.y + (b.h - total) / 2, w: wt2, h: total, font: fam, wt, boost: bo, align: al, fill: c.fillStyle});
   for (const l of lines) { c.fillText(l, x, y); if (bo) c.strokeText(l, x, y); y += s * (lineH + gap); }
-  return Math.max(...lines.map(l => c.measureText(l).width));
+  return wt2;
 }
 function qrMatrix(str) {
   const q = qrcode(0, str.length > 60 ? 'L' : 'M'); q.addData(str, 'Byte'); q.make();
@@ -112,6 +116,7 @@ function drawQR(c, str, b) {
   let m; try { m = qrMatrix(str); } catch { return 0; }
   const px = Math.floor(Math.min(b.w, b.h) / m.n); if (px < 1) return 0;
   const sz = px * m.n, x0 = Math.round(b.x), y0 = Math.round(b.y + (b.h - sz) / 2);
+  if (REC) REC.push({t: 'qr', data: str, x: x0, y: y0, w: sz, h: sz, fill: c.fillStyle});
   for (let r = 0; r < m.n; r++) for (let k = 0; k < m.n; k++) if (m.dark(r, k)) c.fillRect(x0 + k * px, y0 + r * px, px, px);
   return sz;
 }
@@ -123,6 +128,7 @@ function code128(str) {
 }
 function drawBar(c, str, b) {
   if (!str) return false;
+  if (REC) REC.push({t: 'bar', data: str, x: b.x, y: b.y, w: b.w, h: b.h, fill: c.fillStyle});
   const pat = code128(str), mods = [...pat].reduce((a, d) => a + +d, 0);
   const px = Math.max(1, Math.floor(b.w / mods)); let x = Math.round(b.x + (b.w - px * mods) / 2);
   [...pat].forEach((d, i) => { const w = +d * px; if (i % 2 === 0) c.fillRect(x, b.y, w, b.h); x += w; });
@@ -194,7 +200,21 @@ function render(st, W, H, nr) {
   const t1 = expand(st.t1, nr), t2 = expand(st.t2, nr), t3 = expand(st.t3, nr), q = expand(st.qr, nr);
   const two = (b, a, z, r = 0.62) => { if (z.trim()) { const [u, d] = split(b, r, gap * 0.5); text(c, a, u, o); text(c, z, d, o); } else text(c, a, b, o); };
   const L = st.lay;
-  if (L === 'big') text(c, t1, B, o);
+  if (L === 'free') {
+    const bg = st.inv ? '#000' : '#fff';
+    for (const e of st.els || []) {
+      const X = e.x * W, Y = e.y * H, w = e.w * W, h = e.h * H;
+      c.fillStyle = c.strokeStyle = e.col === 'bg' ? bg : fg;
+      if (e.t === 'text') text(c, expand(e.s, nr), {x: X, y: Y, w, h}, {font: e.font, wt: e.wt, boost: e.boost, align: e.align, scale: 1 + (e.boost || 0) * 0.06});
+      else if (e.t === 'icon') { const z = Math.min(w, h); drawIcon(c, e.icon, X + (w - z) / 2, Y + (h - z) / 2, z); }
+      else if (e.t === 'qr') drawQR(c, expand(e.data, nr), {x: X, y: Y, w, h});
+      else if (e.t === 'bar') drawBar(c, expand(e.data, nr), {x: X, y: Y, w, h});
+      else if (e.t === 'rect') { c.beginPath(); c.roundRect(X, Y, w, h, (e.r || 0) * Math.min(w, h)); c.fill(); }
+      else if (e.t === 'circle') { c.beginPath(); c.ellipse(X + w / 2, Y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); c.fill(); }
+    }
+    c.fillStyle = c.strokeStyle = fg;
+  }
+  else if (L === 'big') text(c, t1, B, o);
   else if (L === 'sub') two(B, t1, t2);
   else if (L === 'icon' || L === 'info') {
     const s = Math.min(B.h, B.w * 0.3); drawIcon(c, st.icon, B.x, B.y + (B.h - s) / 2, s);
@@ -203,19 +223,19 @@ function render(st, W, H, nr) {
     else { const rows = [t1, t2, t3].filter(x => x.trim()); if (rows.length < 2) text(c, t1, r, o);
       else { const [u, d] = split(r, 0.58, gap * 0.4); text(c, t1, u, o); text(c, rows.slice(1).join('  '), d, o); } }
   } else if (L === 'band') {
-    const bw = Math.round(H * 1.0); c.fillRect(0, 0, bw, H); c.fillStyle = st.inv ? '#000' : '#fff';
+    const bw = Math.round(H * 1.0); c.fillRect(0, 0, bw, H); REC?.push({t: 'rect', x: 0, y: 0, w: bw, h: H, r: 0, fill: c.fillStyle}); c.fillStyle = st.inv ? '#000' : '#fff';
     const s = H * 0.66; drawIcon(c, st.icon, (bw - s) / 2, (H - s) / 2, s); c.fillStyle = fg;
     two({x: bw + gap, y: B.y, w: W - bw - gap - m, h: B.h}, t1, t2);
   } else if (L === 'iconr') {
     const s = Math.min(B.h, B.w * 0.3); drawIcon(c, st.icon, B.x + B.w - s, B.y + (B.h - s) / 2, s);
     two({x: B.x, y: B.y, w: B.w - s - gap, h: B.h}, t1, t2);
   } else if (L === 'badge') {
-    const d = B.h; c.beginPath(); c.arc(B.x + d / 2, B.y + d / 2, d / 2, 0, Math.PI * 2); c.fill();
+    const d = B.h; c.beginPath(); c.arc(B.x + d / 2, B.y + d / 2, d / 2, 0, Math.PI * 2); c.fill(); REC?.push({t: 'circle', x: B.x, y: B.y, w: d, h: d, fill: c.fillStyle});
     c.fillStyle = st.inv ? '#000' : '#fff'; const s = d * 0.64; drawIcon(c, st.icon, B.x + (d - s) / 2, B.y + (d - s) / 2, s); c.fillStyle = fg;
     two({x: B.x + d + gap, y: B.y, w: B.w - d - gap, h: B.h}, t1, t2);
   } else if (L === 'header') {
     const hh = Math.round(B.h * 0.44), x0 = Math.max(fr.l, Math.round(lw * 0.8)) , w0 = W - x0 - Math.max(fr.r, Math.round(lw * 0.8));
-    c.beginPath(); c.roundRect(B.x - gap * 0.6, B.y, B.w + gap * 1.2, hh, hh * 0.3); c.fill();
+    c.beginPath(); c.roundRect(B.x - gap * 0.6, B.y, B.w + gap * 1.2, hh, hh * 0.3); c.fill(); REC?.push({t: 'rect', x: B.x - gap * 0.6, y: B.y, w: B.w + gap * 1.2, h: hh, r: 0.3, fill: c.fillStyle});
     c.fillStyle = st.inv ? '#000' : '#fff';
     const s = hh * 0.92, hb = {x: B.x, y: B.y + hh * 0.12, w: B.w, h: hh * 0.76};
     if (t2.trim()) { drawIcon(c, st.icon, B.x, B.y + (hh - s) / 2, s); text(c, t2, {...hb, x: B.x + s + gap * 0.6, w: B.w - s - gap * 0.6}, o); }
@@ -225,11 +245,11 @@ function render(st, W, H, nr) {
   } else if (L === 'divider') {
     if (!(t2 + t3).trim()) text(c, t1, B, o);
     else { const wl = B.w * 0.6; text(c, t1, {...B, w: wl - gap}, o);
-      c.lineWidth = Math.max(1, lw * 0.75); c.beginPath(); c.moveTo(B.x + wl, B.y + B.h * 0.08); c.lineTo(B.x + wl, B.y + B.h * 0.92); c.stroke();
+      { const t = Math.max(1, lw * 0.75); c.fillRect(B.x + wl - t / 2, B.y + B.h * 0.08, t, B.h * 0.84); REC?.push({t: 'rect', x: B.x + wl - t / 2, y: B.y + B.h * 0.08, w: t, h: B.h * 0.84, r: 0, fill: c.fillStyle}); }
       text(c, [t2, t3].filter(x => x.trim()).join('\n'), {x: B.x + wl + gap, y: B.y, w: B.w - wl - gap, h: B.h}, o); }
   } else if (L === 'underline') {
-    if (!t2.trim()) { text(c, t1, B, o); const y = B.y + B.h - lw; c.fillRect(B.x + B.w * 0.2, y, B.w * 0.6, lw); }
-    else { const [u, d] = split(B, 0.6, gap); text(c, t1, u, o); c.fillRect(B.x + B.w * 0.15, u.y + u.h + gap / 2 - lw / 2, B.w * 0.7, Math.max(1, lw * 0.7)); text(c, t2, d, o); }
+    if (!t2.trim()) { text(c, t1, B, o); const y = B.y + B.h - lw; c.fillRect(B.x + B.w * 0.2, y, B.w * 0.6, lw); REC?.push({t: 'rect', x: B.x + B.w * 0.2, y, w: B.w * 0.6, h: lw, r: 0, fill: c.fillStyle}); }
+    else { const [u, d] = split(B, 0.6, gap); text(c, t1, u, o); c.fillRect(B.x + B.w * 0.15, u.y + u.h + gap / 2 - lw / 2, B.w * 0.7, Math.max(1, lw * 0.7)); REC?.push({t: 'rect', x: B.x + B.w * 0.15, y: u.y + u.h + gap / 2 - lw / 2, w: B.w * 0.7, h: Math.max(1, lw * 0.7), r: 0, fill: c.fillStyle}); text(c, t2, d, o); }
   } else if (L === 'deco') {
     const s = Math.min(B.h * 0.7, B.w * 0.18);
     drawIcon(c, st.icon, B.x, B.y + (B.h - s) / 2, s); drawIcon(c, st.icon, B.x + B.w - s, B.y + (B.h - s) / 2, s);
@@ -322,12 +342,21 @@ $('#grid').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 /* ---------- Editor ---------- */
 let cur = null, lastField = null, hist = [];
 function openEditor(t) {
-  cur = JSON.parse(JSON.stringify(eff(t))); cur.wt = cur.wt || FONTS[cur.font]?.def || 700; cur.boost = cur.boost || 0; cur.copies = cur.copies || 1; cur.seq = /\{nr\}/i.test(cur.t1 + cur.t2 + cur.t3 + cur.qr); cur.nFrom = 1; cur.nTo = cur.seq ? 5 : 1;
+  sel = -1; cur = JSON.parse(JSON.stringify(eff(t))); cur.wt = cur.wt || FONTS[cur.font]?.def || 700; cur.boost = cur.boost || 0; cur.copies = cur.copies || 1; cur.seq = /\{nr\}/i.test(cur.t1 + cur.t2 + cur.t3 + cur.qr); cur.nFrom = 1; cur.nTo = cur.seq ? 5 : 1;
   hist = []; tab('text'); buildEditor(); show('edit'); save('nb.last', cur);
 }
 function show(v) { document.body.dataset.view = v; window.scrollTo(0, 0); }
 function push() { hist.push(JSON.stringify(cur)); if (hist.length > 50) hist.shift(); }
 function fieldsHtml() {
+  if (cur.lay === 'free') {
+    let n = 0;
+    const rows = cur.els.map((e, i) => {
+      if (!['text', 'qr', 'bar'].includes(e.t)) return '';
+      const lab = e.t === 'text' ? `Text ${++n}` : e.t === 'qr' ? 'QR-Inhalt' : 'Barcode-Inhalt';
+      return `<div class="elf${i === sel ? ' on' : ''}"><label class="fld" style="flex:1"><span>${lab}</span><textarea data-el="${i}" rows="1">${esc(e.t === 'text' ? e.s : e.data)}</textarea></label><button class="x" data-elx="${i}" aria-label="Entfernen">✕</button></div>`;
+    }).join('');
+    return rows || '<p class="hint">Noch kein Text – tippe oben auf „+ Text“.</p>';
+  }
   const need = LAYF[cur.lay] || ['t1'], lab = LABELS[cur.lay] || {};
   const def = {t1: 'Text', t2: 'Untertext', t3: 'Zeile 3', qr: 'Inhalt'};
   return need.filter(k => k !== 'icon').map(k => `<label class="fld"><span>${lab[k] || def[k]}</span>
@@ -335,25 +364,28 @@ function fieldsHtml() {
 }
 function buildEditor() {
   $('#fields').innerHTML = fieldsHtml();
-  $('#lay').innerHTML = LAYOUTS.map(([id, n]) => `<button class="opt${cur.lay === id ? ' on' : ''}" data-lay="${id}"><span class="mini" data-mini="lay:${id}"></span>${n}</button>`).join('');
-  const sample = esc((expand(cur.t1).split('\n')[0] || 'Abc').slice(0, 16));
+  $('#lay').innerHTML = (cur.lay === 'free' ? [['free', 'Frei (deins)'], ...LAYOUTS] : LAYOUTS).map(([id, n]) => `<button class="opt${cur.lay === id ? ' on' : ''}" data-lay="${id}"><span class="mini" data-mini="lay:${id}"></span>${n}</button>`).join('');
+  const ft = fontTarget();
+  const sample = esc((expand(ft.s ?? cur.t1).split('\n')[0] || 'Abc').slice(0, 16));
   const groups = [...new Set(Object.values(FONTS).map(f => f.grp))];
   $('#fonts').innerHTML = groups.map(g => `<div class="fgrp"><h4>${g}</h4><div class="fgrid">${Object.keys(FONTS).filter(f => FONTS[f].grp === g).map(f =>
-    `<button class="fbtn${cur.font === f ? ' on' : ''}" data-font="${f}"><b style="font-family:'${f}';font-weight:${cur.font === f ? fitWt(f, cur.wt) : FONTS[f].def}">${sample}</b><small>${f}${weights(f).length > 1 ? '' : ' · nur eine Dicke'}</small></button>`).join('')}</div></div>`).join('');
+    `<button class="fbtn${ft.font === f ? ' on' : ''}" data-font="${f}"><b style="font-family:'${f}';font-weight:${ft.font === f ? fitWt(f, ft.wt) : FONTS[f].def}">${sample}</b><small>${f}${weights(f).length > 1 ? '' : ' · nur eine Dicke'}</small></button>`).join('')}</div></div>`).join('');
   wtUi();
   $('#frames').innerHTML = FRAMES.map(([id, n]) => `<button class="opt${cur.frame === id ? ' on' : ''}" data-frame="${id}"><span class="mini" data-mini="frame:${id}"></span>${n}</button>`).join('');
   if (curTab === 'lay' || curTab === 'frame') minis();
   $('#size').innerHTML = SIZES.concat(SIZES.includes(cur.size) ? [] : [cur.size]).map(s => { const [l, h] = s.split('x'); return `<option value="${s}"${s === cur.size ? ' selected' : ''}>${h} × ${l} mm</option>`; }).join('');
   $('#inv').checked = !!cur.inv; $('#fs').value = cur.fs || 100; $('#copies').value = cur.copies;
   $('#seq').checked = !!cur.seq; $('#nfrom').value = cur.nFrom; $('#nto').value = cur.nTo;
-  $('#align').innerHTML = [['l', 'Links'], ['c', 'Mitte'], ['r', 'Rechts']].map(([a, n]) => `<button class="${(cur.align || 'c') === a ? 'on' : ''}" data-align="${a}">${n}</button>`).join('');
+  $('#align').innerHTML = [['l', 'Links'], ['c', 'Mitte'], ['r', 'Rechts']].map(([a, n]) => `<button class="${(ft.align || 'c') === a ? 'on' : ''}" data-align="${a}">${n}</button>`).join('');
   $('#fsname').textContent = (cur.fs || 100) + ' %';
-  const needIcon = (LAYF[cur.lay] || []).includes('icon');
+  const needIcon = cur.lay === 'free' || (LAYF[cur.lay] || []).includes('icon');
+  $('#fs').closest('label').hidden = cur.lay === 'free';
   $('#iconbox').hidden = !needIcon; $('#noicon').hidden = needIcon;
   if (needIcon) {
-    const gi = IGROUPS.findIndex(g => g[1].includes(cur.icon)); if (gi >= 0 && !buildEditor.keepGroup) igroup = gi; buildEditor.keepGroup = false;
+    const gi = IGROUPS.findIndex(g => g[1].includes(cur.lay === 'free' ? cur.els[sel]?.icon : cur.icon)); if (gi >= 0 && !buildEditor.keepGroup) igroup = gi; buildEditor.keepGroup = false;
     $('#igroups').innerHTML = IGROUPS.map(([g], i) => `<button class="chip${i === igroup ? ' on' : ''}" data-ig="${i}">${esc(g)}</button>`).join('');
-    $('#icons').innerHTML = IGROUPS[igroup][1].map(n => `<button class="ic${cur.icon === n ? ' on' : ''}" data-icon="${n}" aria-label="${n}">${ICONS[n]}</button>`).join('');
+    const ci = cur.lay === 'free' ? (cur.els[sel]?.t === 'icon' ? cur.els[sel].icon : '') : cur.icon;
+    $('#icons').innerHTML = IGROUPS[igroup][1].map(n => `<button class="ic${ci === n ? ' on' : ''}" data-icon="${n}" aria-label="${n}">${ICONS[n]}</button>`).join('');
   }
   $('#seqbox').hidden = !cur.seq;
   $('#favbtn').textContent = favs.has(cur.id) ? '★ Favorit' : '☆ Favorit';
@@ -375,17 +407,16 @@ function tab(t) {
   if (cur && (t === 'lay' || t === 'frame')) minis();
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab(b.dataset.tab); b.scrollIntoView({inline: 'nearest', block: 'nearest'}); } });
-$('#pv').addEventListener('click', () => { tab('text'); const f = $('#fields textarea'); if (f) { f.focus(); f.select(); } });
 $('#addicon').addEventListener('click', () => { set('lay', 'icon', true); });
-function wtList() { return [...weights(cur.font).map(w => [w, 0]), [weights(cur.font).at(-1), 1], [weights(cur.font).at(-1), 2]]; }
+function wtList() { const f = fontTarget().font; return [...weights(f).map(w => [w, 0]), [weights(f).at(-1), 1], [weights(f).at(-1), 2]]; }
 function wtUi() {
-  const L = wtList(), w = fitWt(cur.font, cur.wt), i = Math.max(0, L.findIndex(([a, b]) => a === w && b === (cur.boost || 0)));
+  const ft = fontTarget(), L = wtList(), w = fitWt(ft.font, ft.wt), i = Math.max(0, L.findIndex(([a, b]) => a === w && b === (ft.boost || 0)));
   $('#wt').max = L.length - 1; $('#wt').value = i;
   const [a, b] = L[i];
   $('#wtname').textContent = b ? (b === 1 ? 'Extra fett' : 'Super fett') : `${WN[a] || a}`;
-  $('#wthint').textContent = !b && a <= 300 ? 'Sehr dünne Schrift kann auf Thermopapier blass werden – zum Drucken lieber etwas dicker.' : weights(cur.font).length === 1 ? 'Diese Schrift gibt es nur in einer Dicke – mit dem Regler wird sie per Kontur dicker.' : '';
+  $('#wthint').textContent = !b && a <= 300 ? 'Sehr dünne Schrift kann auf Thermopapier blass werden – zum Drucken lieber etwas dicker.' : weights(ft.font).length === 1 ? 'Diese Schrift gibt es nur in einer Dicke – mit dem Regler wird sie per Kontur dicker.' : '';
 }
-$('#wt').addEventListener('input', e => { const [a, b] = wtList()[+e.target.value]; if (!$('#wt').dataset.pushed) { push(); $('#wt').dataset.pushed = 1; } cur.wt = a; cur.boost = b; wtUi(); preview(); minisSoon();
+$('#wt').addEventListener('input', e => { const [a, b] = wtList()[+e.target.value]; if (!$('#wt').dataset.pushed) { push(); $('#wt').dataset.pushed = 1; } setFont({wt: a, boost: b}); wtUi(); preview(); minisSoon();
   document.querySelectorAll('.fbtn.on b').forEach(x => x.style.fontWeight = a); save('nb.last', cur); });
 $('#wt').addEventListener('change', () => delete $('#wt').dataset.pushed);
 function preview() {
@@ -402,12 +433,20 @@ function preview() {
   const con = client?.isConnected?.();
   $('#printbtn').textContent = (con ? '' : 'Verbinden & ') + (n > 1 ? `${n} Etiketten drucken` : 'drucken').replace(/^d/, con ? 'D' : 'd');
   $('#pvdim').textContent = `${d.h} × ${d.l} mm · ${d.W}×${d.H} px`;
+  updateSel();
 }
 function pages() { if (!cur.seq) return [1]; const a = Math.max(0, +cur.nFrom || 0), b = Math.min(a + 499, Math.max(a, +cur.nTo || a)); return Array.from({length: b - a + 1}, (_, i) => a + i); }
 function set(k, v, rebuild) { push(); cur[k] = v; save('nb.last', cur); rebuild ? buildEditor() : preview(); }
 
-$('#fields').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; cur[k] = e.target.value; minisSoon(); cur.seq = /\{nr\}/i.test(cur.t1 + cur.t2 + cur.t3 + cur.qr) || cur.seq; $('#seq').checked = cur.seq; $('#seqbox').hidden = !cur.seq; preview(); save('nb.last', cur); });
-$('#fields').addEventListener('focusin', e => { if (e.target.dataset.k) { lastField = e.target; push(); } });
+$('#fields').addEventListener('input', e => {
+  if (e.target.dataset.el) { const el = cur.els[+e.target.dataset.el]; if (!el) return;
+    if (el.t === 'text') refit(el, () => el.s = e.target.value); else el.data = e.target.value;
+    cur.seq = /\{nr\}/i.test(JSON.stringify(cur.els)) || cur.seq; $('#seq').checked = cur.seq; $('#seqbox').hidden = !cur.seq;
+    preview(); minisSoon(); save('nb.last', cur); return; }
+  const k = e.target.dataset.k; if (!k) return; cur[k] = e.target.value; minisSoon(); cur.seq = /\{nr\}/i.test(cur.t1 + cur.t2 + cur.t3 + cur.qr) || cur.seq; $('#seq').checked = cur.seq; $('#seqbox').hidden = !cur.seq; preview(); save('nb.last', cur); });
+$('#fields').addEventListener('focusin', e => { if (e.target.dataset.k || e.target.dataset.el) { lastField = e.target; push(); }
+  if (e.target.dataset.el) { sel = +e.target.dataset.el; selUi(); } });
+$('#fields').addEventListener('click', e => { const x = e.target.closest('[data-elx]'); if (!x) return; push(); cur.els.splice(+x.dataset.elx, 1); sel = -1; buildEditor(); });
 $('#tokens').addEventListener('click', e => {
   const b = e.target.closest('[data-tok]'); if (!b) return;
   const f = lastField && document.body.contains(lastField) ? lastField : $('#fields textarea'); if (!f) return;
@@ -415,12 +454,16 @@ $('#tokens').addEventListener('click', e => {
   f.value = f.value.slice(0, s) + tok + f.value.slice(f.selectionEnd ?? s); f.focus(); f.selectionStart = f.selectionEnd = s + tok.length;
   f.dispatchEvent(new Event('input', {bubbles: true}));
 });
-$('#lay').addEventListener('click', e => { const b = e.target.closest('[data-lay]'); if (b) set('lay', b.dataset.lay, true); });
-$('#fonts').addEventListener('click', e => { const b = e.target.closest('[data-font]'); if (!b) return; push(); cur.font = b.dataset.font; cur.wt = FONTS[cur.font].def; cur.boost = 0; save('nb.last', cur); buildEditor(); });
+$('#lay').addEventListener('click', e => { const b = e.target.closest('[data-lay]'); if (!b || b.dataset.lay === cur.lay) return; push(); cur.lay = b.dataset.lay; delete cur.els; sel = -1; save('nb.last', cur); buildEditor(); });
+$('#fonts').addEventListener('click', e => { const b = e.target.closest('[data-font]'); if (!b) return; push(); const f = b.dataset.font; setFont({font: f, wt: FONTS[f].def, boost: 0}); save('nb.last', cur); buildEditor(); });
 $('#frames').addEventListener('click', e => { const b = e.target.closest('[data-frame]'); if (b) set('frame', b.dataset.frame, true); });
-$('#align').addEventListener('click', e => { const b = e.target.closest('[data-align]'); if (b) set('align', b.dataset.align, true); });
+$('#align').addEventListener('click', e => { const b = e.target.closest('[data-align]'); if (!b) return; if (cur.lay === 'free') { push(); setFont({align: b.dataset.align}); buildEditor(); } else set('align', b.dataset.align, true); });
 $('#igroups').addEventListener('click', e => { const b = e.target.closest('[data-ig]'); if (!b) return; igroup = +b.dataset.ig; buildEditor.keepGroup = true; buildEditor(); });
-$('#icons').addEventListener('click', e => { const b = e.target.closest('[data-icon]'); if (b) set('icon', b.dataset.icon, true); });
+$('#icons').addEventListener('click', e => { const b = e.target.closest('[data-icon]'); if (!b) return;
+  if (cur.lay !== 'free') return set('icon', b.dataset.icon, true);
+  push(); const el = cur.els[sel];
+  if (el?.t === 'icon') el.icon = b.dataset.icon; else addIcon(b.dataset.icon);
+  buildEditor.keepGroup = true; buildEditor(); });
 $('#size').addEventListener('change', e => { set('size', e.target.value); S.roll = e.target.value; saveS(); settingsUi(); toast(`Rollengröße gemerkt: ${sizeName(S.roll)}`); });
 $('#inv').addEventListener('change', e => set('inv', e.target.checked));
 $('#fs').addEventListener('input', e => { cur.fs = +e.target.value; $('#fsname').textContent = cur.fs + ' %'; preview(); minisSoon(); });
@@ -428,11 +471,12 @@ $('#copies').addEventListener('input', e => { cur.copies = Math.max(1, Math.min(
 $('#seq').addEventListener('change', e => { cur.seq = e.target.checked; $('#seqbox').hidden = !cur.seq; preview(); });
 $('#nfrom').addEventListener('input', e => { cur.nFrom = +e.target.value; preview(); });
 $('#nto').addEventListener('input', e => { cur.nTo = +e.target.value; preview(); });
-$('#undo').addEventListener('click', () => { const h = hist.pop(); if (h) { cur = JSON.parse(h); buildEditor(); } });
+$('#undo').addEventListener('click', () => { const h = hist.pop(); if (h) { cur = JSON.parse(h); sel = -1; buildEditor(); selUi(); } });
 $('#back').addEventListener('click', () => { show('gallery'); gallery(); $('#lastbtn').hidden = false; });
 $('#favbtn').addEventListener('click', () => { favs.has(cur.id) ? favs.delete(cur.id) : favs.add(cur.id); save('nb.favs', [...favs]); buildEditor(); });
 $('#savebtn').addEventListener('click', () => {
   const t = JSON.parse(JSON.stringify(cur)); t.id = 'm' + Date.now(); t.mine = true; t.cat = 'mine';
+  if (t.lay === 'free') { const tx = t.els.filter(e => e.t === 'text').map(e => e.s); t.t1 = tx[0] || 'Etikett'; t.t2 = tx.slice(1).join(' '); }
   mine.unshift(t); save('nb.mine', mine); cur.id = t.id; cur.mine = true; toast('Gespeichert unter „Meine“', 4000, ['Anzeigen', () => { cat = 'mine'; show('gallery'); gallery(); }]);
 });
 $('#pngbtn').addEventListener('click', async () => {
@@ -445,6 +489,159 @@ $('#pngbtn').addEventListener('click', async () => {
   } catch (e) { toast('Speichern abgelehnt'); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 });
+
+/* ---------- Frei bewegen ---------- */
+let sel = -1;
+const mctx = document.createElement('canvas').getContext('2d');
+function tmet(str, font, wt) {
+  const lines = String(str || ' ').split('\n'), fam = FONTS[font] ? font : 'Archivo', w = wt ? fitWt(fam, wt) : FONTS[fam].def, m = ratio(fam, w);
+  const asc = /[ÄÖÜ]/.test(str) ? m.asc : m.cap * 1.02, desc = /[gjpqy,;]/.test(str) ? m.desc : 0.02;
+  mctx.font = `${w} 100px "${fam}"`;
+  return {hU: lines.length * (asc + desc) + (lines.length - 1) * 0.12, wU: Math.max(...lines.map(l => mctx.measureText(l).width)) / 100};
+}
+// Text ändern, ohne dass die Schriftgröße springt: Kasten passt sich an
+function refit(el, change) {
+  const d = dims(cur.size), W = d.W, H = d.H, a = tmet(expand(el.s), el.font, el.wt);
+  const sz = Math.min(el.h * H / a.hU, el.w * W / Math.max(a.wU, 0.01));
+  change();
+  if (!expand(el.s).trim()) return;
+  const b = tmet(expand(el.s), el.font, el.wt);
+  let w = b.wU * sz, h = b.hU * sz; const k = Math.min(1, W * 0.98 / w, H * 0.98 / h); w *= k; h *= k;
+  const cx = el.x * W + el.w * W / 2, cy = el.y * H + el.h * H / 2;
+  const x = el.align === 'l' ? el.x * W : el.align === 'r' ? el.x * W + el.w * W - w : cx - w / 2;
+  el.x = x / W; el.y = (cy - h / 2) / H; el.w = w / W; el.h = h / H;
+}
+function fontTarget() { if (cur?.lay === 'free') { const e = cur.els[sel]; if (e?.t === 'text') return e; return cur.els.find(e => e.t === 'text') || cur; } return cur || {}; }
+function setFont(p) {
+  if (cur.lay !== 'free') { Object.assign(cur, p); return; }
+  const e = cur.els[sel], tg = e?.t === 'text' ? [e] : cur.els.filter(x => x.t === 'text');
+  tg.forEach(el => refit(el, () => Object.assign(el, p)));
+  if (!(e?.t === 'text')) Object.assign(cur, p);
+}
+function unexpand(str, st, nr) {
+  const ks = ['t1', 't2', 't3', 'qr'].filter(k => st[k]).sort((a, b) => expand(st[b], nr).length - expand(st[a], nr).length);
+  for (const k of ks) { const ex = expand(st[k], nr); if (ex && ex !== st[k]) str = str.split(ex).join(st[k]); }
+  return str;
+}
+function toFree() {
+  if (cur.lay === 'free') return;
+  const d = dims(cur.size), nr = cur.seq ? cur.nFrom : 1;
+  REC = []; let rec; try { render(cur, d.W, d.H, nr); } finally { rec = REC; REC = null; }
+  const fgc = cur.inv ? '#ffffff' : '#000000';
+  cur.els = rec.map(r => { const e = {...r, x: r.x / d.W, y: r.y / d.H, w: r.w / d.W, h: r.h / d.H, col: r.fill === fgc ? 'fg' : 'bg'}; delete e.fill;
+    if (e.t === 'text') e.s = unexpand(e.s, cur, nr); if (e.data) e.data = unexpand(e.data, cur, nr); return e; });
+  cur.lay = 'free';
+}
+const UNIFORM = {text: 1, icon: 1, qr: 1, circle: 1};
+function cvRect() { return $('#pvc').getBoundingClientRect(); }
+function toLab(ev) { const r = cvRect(); return {x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height}; }
+function hit(p) {
+  const r = cvRect(), tx = 10 / r.width, ty = 10 / r.height;
+  // kleinste Fläche gewinnt, damit Symbole auf Flächen greifbar bleiben
+  let best = -1, ba = 1e9;
+  cur.els.forEach((e, i) => { if (p.x >= e.x - tx && p.x <= e.x + e.w + tx && p.y >= e.y - ty && p.y <= e.y + e.h + ty) { const a = e.w * e.h; if (a < ba) { ba = a; best = i; } } });
+  return best;
+}
+function updateSel() {
+  const box = $('#sel'), e = cur?.lay === 'free' ? cur.els[sel] : null;
+  if (!e || !$('#pvc')) { box.hidden = true; return; }
+  const cr = cvRect(), wr = $('#pvwrap').getBoundingClientRect(), p = 3;
+  Object.assign(box.style, {left: cr.left - wr.left + e.x * cr.width - p + 'px', top: cr.top - wr.top + e.y * cr.height - p + 'px', width: e.w * cr.width + 2 * p + 'px', height: e.h * cr.height + 2 * p + 'px'});
+  box.hidden = false;
+}
+function selUi() {
+  const has = cur?.lay === 'free' && sel >= 0 && cur.els[sel];
+  $('#elsel').hidden = !has; $('#eladd').hidden = !!has;
+  document.querySelectorAll('.elf').forEach(f => f.classList.toggle('on', +f.querySelector('textarea').dataset.el === sel));
+  updateSel();
+  if (curTab === 'font') { const keep = curTab; buildEditor(); tab(keep); }
+  if (curTab === 'icon' && has) { buildEditor.keepGroup = false; buildEditor(); }
+}
+function select(i) { sel = i; selUi(); }
+function scaleEl(e, e0, k) {
+  const d = dims(cur.size), minH = 6 / d.H;
+  k = Math.max(k, minH / e0.h, 6 / d.W / e0.w); k = Math.min(k, 1.2 / e0.w, 1.2 / e0.h);
+  e.w = e0.w * k; e.h = e0.h * k; e.x = e0.x + (e0.w - e.w) / 2; e.y = e0.y + (e0.h - e.h) / 2;
+}
+const gv = $('.gv'), gh = $('.gh');
+let drag = null, lastTap = 0; const ptrs = new Map();
+$('#pvwrap').addEventListener('pointerdown', ev => {
+  if (!cur || !$('#pvc')) return;
+  ptrs.set(ev.pointerId, ev); $('#pvwrap').setPointerCapture(ev.pointerId);
+  if (ptrs.size === 2 && sel >= 0 && cur.lay === 'free') { const [a, b] = [...ptrs.values()]; drag = {mode: 'pinch', d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), e0: {...cur.els[sel]}}; return; }
+  if (ev.target.closest('.hd') && sel >= 0) { push(); drag = {mode: 'resize', p0: toLab(ev), e0: {...cur.els[sel]}}; return; }
+  const before = JSON.stringify(cur), wasFree = cur.lay === 'free';
+  if (!wasFree) toFree();
+  const i = hit(toLab(ev));
+  if (i < 0) { if (!wasFree) cur = JSON.parse(before); select(-1); return; }
+  hist.push(before);
+  const dbl = i === sel && Date.now() - lastTap < 400; lastTap = Date.now();
+  sel = i; if (!wasFree) buildEditor(); selUi();
+  if (dbl && ['text', 'qr', 'bar'].includes(cur.els[i].t)) { tab('text'); const f = $(`#fields [data-el="${i}"]`); if (f) { f.focus(); f.select(); } }
+  drag = {mode: 'move', p0: toLab(ev), e0: {...cur.els[i]}, moved: false, wasFree};
+});
+$('#pvwrap').addEventListener('pointermove', ev => {
+  if (!ptrs.has(ev.pointerId)) return; ptrs.set(ev.pointerId, ev);
+  if (!drag || sel < 0) return;
+  const e = cur.els[sel], p = toLab(ev), r = cvRect();
+  if (drag.mode === 'pinch' && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; scaleEl(e, drag.e0, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / drag.d0); }
+  else if (drag.mode === 'resize') {
+    const e0 = drag.e0, dw = p.x - drag.p0.x, dh = p.y - drag.p0.y;
+    if (UNIFORM[e.t]) { const k = Math.max((e0.w + dw) / e0.w, (e0.h + dh) / e0.h); const d = dims(cur.size); const kk = Math.max(k, 6 / d.H / e0.h); e.w = e0.w * kk; e.h = e0.h * kk; }
+    else { e.w = Math.max(0.01, e0.w + dw); e.h = Math.max(0.02, e0.h + dh); }
+  } else if (drag.mode === 'move') {
+    let x = drag.e0.x + p.x - drag.p0.x, y = drag.e0.y + p.y - drag.p0.y;
+    if (Math.abs(p.x - drag.p0.x) * r.width + Math.abs(p.y - drag.p0.y) * r.height > 3) drag.moved = true;
+    const tx = 7 / r.width, ty = 7 / r.height; let sx = false, sy = false;
+    if (Math.abs(x + e.w / 2 - 0.5) < tx) { x = 0.5 - e.w / 2; sx = true; }
+    if (Math.abs(y + e.h / 2 - 0.5) < ty) { y = 0.5 - e.h / 2; sy = true; }
+    e.x = Math.min(Math.max(x, -e.w * 0.6), 1 - e.w * 0.4); e.y = Math.min(Math.max(y, -e.h * 0.6), 1 - e.h * 0.4);
+    const wr = $('#pvwrap').getBoundingClientRect();
+    gv.hidden = !sx; gh.hidden = !sy; gv.style.left = r.left - wr.left + r.width / 2 - 1 + 'px'; gh.style.top = r.top - wr.top + r.height / 2 - 1 + 'px';
+  }
+  preview();
+});
+const endPtr = ev => {
+  ptrs.delete(ev.pointerId);
+  if (drag?.mode === 'move' && !drag.moved && drag.wasFree) hist.pop();
+  if (ptrs.size === 0) { drag = null; gv.hidden = gh.hidden = true; if (cur) { save('nb.last', cur); minisSoon(); } }
+};
+$('#pvwrap').addEventListener('pointerup', endPtr); $('#pvwrap').addEventListener('pointercancel', endPtr);
+function addText() {
+  push(); toFree();
+  const d = dims(cur.size), font = fontTarget().font || cur.font, wt = fontTarget().wt || cur.wt, m = tmet('Text', font, wt), sz = d.H * 0.4;
+  const w = m.wU * sz / d.W, h = m.hU * sz / d.H;
+  cur.els.push({t: 'text', s: 'Text', x: 0.5 - w / 2, y: 0.5 - h / 2, w, h, font, wt, boost: 0, align: 'c', col: 'fg'});
+  sel = cur.els.length - 1; buildEditor(); tab('text'); selUi();
+  const f = $(`#fields [data-el="${sel}"]`); if (f) { f.focus(); f.select(); }
+}
+function addIcon(name) {
+  toFree();
+  const d = dims(cur.size), s = d.H * 0.6, w = s / d.W, h = s / d.H;
+  cur.els.push({t: 'icon', icon: name || cur.icon || 'star', x: 0.5 - w / 2, y: 0.5 - h / 2, w, h, col: 'fg'});
+  sel = cur.els.length - 1;
+}
+$('#addtext').addEventListener('click', addText);
+$('#addsym').addEventListener('click', () => { push(); addIcon(); buildEditor(); tab('icon'); selUi(); toast('Symbol eingefügt – unten ein anderes auswählen'); });
+$('#elsel').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || sel < 0) return; const e = cur.els[sel], d = dims(cur.size);
+  if (b.dataset.nud) { push(); const [x, y] = b.dataset.nud.split(',').map(Number); e.x += x * 2 / d.W; e.y += y * 2 / d.H; }
+  else if (b.dataset.sc) { push(); scaleEl(e, {...e}, +b.dataset.sc); }
+  else if (b.id === 'elcenter') { push(); e.x = 0.5 - e.w / 2; }
+  else if (b.id === 'eldup') { push(); const c2 = {...e, x: Math.min(e.x + 0.04, 1 - e.w), y: Math.min(e.y + 0.08, 1 - e.h)}; cur.els.push(c2); sel = cur.els.length - 1; buildEditor(); }
+  else if (b.id === 'eldel') { push(); cur.els.splice(sel, 1); sel = -1; buildEditor(); }
+  else if (b.id === 'eldone') { sel = -1; }
+  selUi(); preview(); minisSoon(); save('nb.last', cur);
+});
+document.addEventListener('keydown', ev => {
+  if (document.body.dataset.view !== 'edit' || sel < 0 || cur?.lay !== 'free' || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
+  const e = cur.els[sel], d = dims(cur.size), st = ev.shiftKey ? 8 : 1;
+  const mv = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[ev.key];
+  if (mv) { ev.preventDefault(); push(); e.x += mv[0] * st / d.W; e.y += mv[1] * st / d.H; preview(); }
+  else if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); push(); cur.els.splice(sel, 1); sel = -1; buildEditor(); selUi(); }
+  else if (ev.key === 'Escape') select(-1);
+});
+addEventListener('resize', () => updateSel());
 
 /* ---------- Drucker ---------- */
 let client = null, busy = false;
@@ -557,5 +754,5 @@ Promise.all([loadIcons(), ...Object.keys(FONTS).map(f => document.fonts.load(`${
   $('#total').textContent = TPL.length;
   show('gallery'); gallery();
 });
-window.__nb = {render, renderMono, TPL, openEditor, expand, FONTS, tab};
+window.__nb = {render, renderMono, TPL, openEditor, expand, FONTS, tab, get cur() { return cur; }, get sel() { return sel; }};
 }

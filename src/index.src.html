@@ -54,7 +54,7 @@ body[data-view=gallery] #edit,body[data-view=edit] #gal,body[data-view=edit] .se
 @media(min-width:900px){.stage{margin:0 0 16px;border-radius:18px}}
 .stagein{max-width:760px;margin:0 auto}
 #pv{width:100%;background:#fff;border-radius:10px;box-shadow:0 0 0 2px #14141433,0 10px 24px #14141433;display:flex;align-items:center;justify-content:center;overflow:hidden}
-#pv canvas{width:100%;image-rendering:pixelated;display:block}
+#pv canvas{width:100%;image-rendering:pixelated;display:block;cursor:pointer}
 .pvinfo{display:flex;justify-content:space-between;gap:10px;color:#141414b0;font-size:13px;margin-top:8px}
 #pvnote{color:#9a2512;font-weight:600}
 .ed{max-width:760px;margin:0 auto}
@@ -108,6 +108,19 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .btn.sm{min-height:40px;padding:0 12px;font-size:14px}
 #toast button{margin-left:12px;background:none;border:0;color:var(--band);font-weight:800;min-height:32px}
 #toast.on{pointer-events:auto}
+#pvwrap{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+#sel{position:absolute;border:2px dashed var(--acc);border-radius:4px;pointer-events:none;box-shadow:0 0 0 1px #fff8}
+#sel .hd{position:absolute;right:-13px;bottom:-13px;width:26px;height:26px;border-radius:50%;background:var(--acc);border:3px solid #fff;pointer-events:auto;cursor:nwse-resize;box-shadow:0 1px 4px #0005}
+.gd{position:absolute;background:var(--acc);pointer-events:none;opacity:.8}.gv{width:2px;top:0;bottom:0}.gh{height:2px;left:0;right:0}
+.eltools[hidden]{display:none!important}
+.eltools.wrapt{flex-wrap:wrap;overflow:visible}.eltools.wrapt .sp2{flex-basis:100%;height:0}
+#eldel{border-color:var(--acc);color:var(--acc)}
+.eltools{display:flex;gap:6px;align-items:center;margin-top:10px;overflow-x:auto;scrollbar-width:none}.eltools::-webkit-scrollbar{display:none}
+.tb{flex:none;min-height:40px;min-width:40px;padding:0 12px;border-radius:10px;border:2px solid #141414;background:#fffbe6;color:#141414;font-weight:700;font-size:14px}
+.tb.ic2{padding:0;font-size:18px}.tb.dark2{background:#141414;color:var(--band)}
+.tip{font-size:13px;color:#141414a0;white-space:nowrap}
+.elf{display:flex;gap:8px;align-items:flex-start}.elf textarea{flex:1}.elf.on textarea{border-color:var(--acc)}
+.elf .x{flex:none;width:44px;height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:18px}
 /* Sheet */
 #scrim{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .2s;z-index:8}
 #sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;z-index:9;max-width:640px;margin:0 auto}
@@ -149,7 +162,13 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
   <section id="edit">
     <div class="edtop"><button class="btn" id="back">← Vorlagen</button><span class="sp"></span><button class="btn" id="undo" aria-label="Rückgängig">↶</button><button class="btn" id="favbtn">☆ Favorit</button></div>
     <div class="stage"><div class="stagein">
-      <div id="pv"></div>
+      <div id="pvwrap"><div id="pv"></div><div id="sel" hidden><i class="hd" data-h="se"></i></div><b class="gd gv" hidden></b><b class="gd gh" hidden></b></div>
+      <div class="eltools" id="eladd"><button class="tb" id="addtext">+ Text</button><button class="tb" id="addsym">+ Symbol</button><span class="tip">Antippen &amp; ziehen · 2× tippen = Text ändern</span></div>
+      <div class="eltools wrapt" id="elsel" hidden>
+        <button class="tb ic2" data-nud="-1,0" aria-label="nach links">←</button><button class="tb ic2" data-nud="1,0" aria-label="nach rechts">→</button><button class="tb ic2" data-nud="0,-1" aria-label="nach oben">↑</button><button class="tb ic2" data-nud="0,1" aria-label="nach unten">↓</button>
+        <button class="tb ic2" data-sc="0.9" aria-label="kleiner">−</button><button class="tb ic2" data-sc="1.1" aria-label="größer">+</button><span class="sp2"></span>
+        <button class="tb" id="elcenter">Mitte</button><button class="tb" id="eldup">Kopie</button><button class="tb" id="eldel">Löschen</button><button class="tb dark2" id="eldone">Fertig</button>
+      </div>
       <div class="pvinfo"><span id="pvnote"></span><span id="pvdim"></span></div>
       <nav class="tabs" id="tabs" role="tablist">
         <button data-tab="text">Text</button><button data-tab="font">Schrift</button><button data-tab="icon">Symbol</button><button data-tab="lay">Aufbau</button><button data-tab="frame">Rahmen</button><button data-tab="more">Größe</button>

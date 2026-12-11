@@ -6,7 +6,7 @@ const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 /* ---------- Einstellungen & Zustand ---------- */
-const S = Object.assign({dpi:203, head:96, density:2, task:'auto', flip:false, copies:1}, load('nb.settings', {}));
+const S = Object.assign({dpi:203, head:96, density:2, task:'auto', flip:false, copies:1, roll:'40x12'}, load('nb.settings', {}));
 const saveS = () => save('nb.settings', S);
 let favs = new Set(load('nb.favs', []));
 let mine = load('nb.mine', []);
@@ -548,7 +548,7 @@ let tt; function toast(m, ms = 2600, act) {
 }
 
 /* ---------- Start ---------- */
-$('#newbtn').addEventListener('click', () => openEditor({id: 'new', lay: 'big', font: 'Archivo', frame: 'round', inv: false, icon: 'star', t1: 'Mein Etikett', t2: '', t3: '', qr: '', size: '30x12', align: 'c', fs: 100}));
+$('#newbtn').addEventListener('click', () => openEditor({id: 'new', lay: 'big', font: 'Archivo', frame: 'round', inv: false, icon: 'star', t1: 'Mein Etikett', t2: '', t3: '', qr: '', size: '40x12', align: 'c', fs: 100}));
 $('#lastbtn').addEventListener('click', () => { const l = load('nb.last', null); if (l) openEditor(l); });
 Promise.all([loadIcons(), ...Object.keys(FONTS).map(f => document.fonts.load(`${FONTS[f].def} 20px "${f}"`, 'ÄHgy').catch(() => {}))]).then(() => {
   $('#help').hidden = !!load('nb.help', 0);

@@ -72,6 +72,10 @@ body[data-view=gallery] #edit,body[data-view=edit] #gal,body[data-view=edit] .se
 textarea,select,input[type=number]{width:100%;font-size:16px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:46px;resize:vertical}
 textarea:focus,select:focus,input:focus{border-color:var(--ink);outline:none}
 .wrap{display:flex;flex-wrap:wrap;gap:8px}
+.opts{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:112px;gap:8px;padding:2px 2px 6px;scroll-snap-type:x proximity}
+.opt{display:flex;flex-direction:column;gap:6px;align-items:stretch;padding:6px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-size:13px;font-weight:600;text-align:center;scroll-snap-align:start;min-height:44px}
+.opt.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.mini{display:block;background:#fff;border-radius:4px;box-shadow:0 0 0 1px #0002;overflow:hidden}.mini canvas{width:100%;display:block;image-rendering:pixelated}
 #tokens .chip{min-height:36px;font-size:14px;border-style:dashed}
 #icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:240px;overflow:auto;padding:2px}
 .ic{height:52px;border-radius:10px;border:2px solid var(--line);background:#fff;color:#141414;display:flex;align-items:center;justify-content:center}
@@ -137,11 +141,11 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
         <p class="hint">Mehrere Zeilen: einfach Enter drücken. Platzhalter wie {datum+5} werden beim Drucken mit dem echten Datum ersetzt.</p>
       </div>
       <div class="grp"><h3>Größe der Etiketten (Breite × Länge)</h3><select id="size"></select></div>
-      <div class="grp"><h3>Aufbau</h3><div id="lay" class="wrap"></div></div>
+      <div class="grp"><h3>Aufbau</h3><div id="lay" class="opts scroll"></div></div>
       <div class="grp" id="iconbox"><h3>Symbol</h3><div id="igroups" class="scroll" style="display:flex;gap:8px;margin-bottom:8px"></div><div id="icons"></div></div>
       <div class="grp"><h3>Schrift</h3><div id="fonts" class="wrap"></div></div>
-      <div class="grp"><h3>Rahmen &amp; Stil</h3><div id="frames" class="wrap"></div>
-        <div class="row" style="margin-top:8px"><div id="align" class="wrap"></div><label class="tog"><input type="checkbox" id="inv"> Weiß auf Schwarz</label></div>
+      <div class="grp"><h3>Rahmen</h3><div id="frames" class="opts scroll"></div><h3 style="margin-top:14px">Stil</h3>
+        <div class="row"><div id="align" class="wrap"></div><label class="tog"><input type="checkbox" id="inv"> Weiß auf Schwarz</label></div>
         <label class="fld" style="margin-top:8px"><span>Textgröße</span><input type="range" id="fs" min="40" max="100" step="5"></label>
       </div>
       <div class="grp"><h3>Anzahl</h3>
@@ -2488,52 +2492,52 @@ var qrcode = function() {
 // Platzhalter: {datum} = heute, {datum+7} = in 7 Tagen, {datum+3M} = in 3 Monaten, {datum+1J} = in 1 Jahr, {nr} = laufende Nummer
 const CATS = [
   {id:'gew', n:'Gewürze', ic:'grocery', size:'30x12',
-    styles:[{lay:'big',frame:'round',font:'Archivo'},{lay:'deco',icon:'eco',font:'Oswald'},{lay:'big',frame:'double',font:'Roboto Slab'},{lay:'band',icon:'grocery',font:'Archivo'},{lay:'big',inv:true,font:'Oswald'}],
+    styles:[{lay:'big',frame:'round',font:'Archivo'},{lay:'deco',icon:'eco',font:'Oswald'},{lay:'big',frame:'double',font:'Roboto Slab'},{lay:'band',icon:'grocery',font:'Archivo'},{lay:'big',inv:true,font:'Oswald'},{lay:'big',frame:'ticket',font:'Roboto Slab'},{lay:'badge',icon:'grocery',font:'Archivo'},{lay:'big',frame:'scallop',font:'Fredoka'},{lay:'big',frame:'banner',font:'Oswald'},{lay:'underline',frame:'dround',font:'Roboto Slab'}],
     items:['Salz','Pfeffer','Paprika edelsüß','Paprika scharf','Paprika geräuchert','Curry','Kurkuma','Kreuzkümmel','Kümmel','Koriander','Zimt','Muskat','Nelken','Piment','Lorbeer','Oregano','Basilikum','Thymian','Rosmarin','Majoran','Petersilie','Schnittlauch','Dill','Estragon','Salbei','Bohnenkraut','Liebstöckel','Chili','Cayennepfeffer','Chiliflocken','Knoblauch','Zwiebel','Ingwer','Kardamom','Sternanis','Fenchel','Anis','Vanille','Senfsaat','Bockshornklee','Garam Masala','Ras el Hanout',"Za'atar",'Kräuter der Provence','Italienische Kräuter','Gyros','Pizzagewürz','Grillgewürz','Hähnchengewürz','Fischgewürz','Lebkuchengewürz','Spekulatius','Glühweingewürz','Sumach','Safran','Pul Biber','Baharat','Cajun','Five Spice','Sesam','Schwarzkümmel','Wacholder','Steinpilzpulver','Gemüsebrühe','Hühnerbrühe','Rinderbrühe','Pfeffer bunt','Zitronenpfeffer','Knoblauchsalz','Kräutersalz','Meersalz','Fleur de Sel']},
   {id:'tiere', n:'Süße Tiere', ic:'cat-face', size:'40x12',
-    styles:[{lay:'icon',font:'Fredoka'},{lay:'deco',font:'Fredoka'},{lay:'icon',font:'Caveat',frame:'round'},{lay:'sub',font:'Fredoka',frame:'round'}],
+    styles:[{lay:'icon',font:'Fredoka'},{lay:'deco',font:'Fredoka'},{lay:'icon',font:'Caveat',frame:'round'},{lay:'sub',font:'Fredoka',frame:'round'},{lay:'badge',font:'Fredoka'},{lay:'icon',frame:'scallop',font:'Fredoka'},{lay:'iconr',frame:'pill',font:'Fredoka'},{lay:'icon',frame:'stitch',font:'Caveat'}],
     items:[['Mia','','cat-face'],['Paul','','dog-face'],['Emma','','rabbit-face'],['Ben','','bear'],['Lea','','unicorn'],['Finn','','fox'],['Hanna','','panda'],['Noah','','lion'],['Lina','','butterfly'],['Elias','','t-rex'],['Clara','','owl'],['Felix','','tiger-face'],['Ida','','hedgehog'],['Luis','','penguin'],['Marie','','koala'],['Jonas','','frog'],['Ella','','baby-chick'],['Theo','','sauropod'],['Sophie','','teddy-bear'],['Leon','','octopus'],
       ['Katzenfutter','','cat-face'],['Leckerli','für Bello','dog-face'],['Hundefutter','','dog-face'],['Gassi-Beutel','','paw-prints'],['Kauknochen','','bone'],['Vogelfutter','','bird'],['Fischfutter','','tropical-fish'],['Hamsterfutter','','hamster'],['Kaninchenfutter','','rabbit-face'],['Schildkröte','Futter','turtle'],['Tierarzt-Papiere','','paw-prints'],['Impfpass','Mimi','cat-face'],
       ['Kuscheltiere','','teddy-bear'],['Dino-Kiste','','t-rex'],['Bauernhof','','cow-face'],['Zoo-Tiere','','elephant'],['Meerestiere','','spouting-whale'],['Kleiner Bär','','bear'],['Mäuschen','','mouse-face'],['Schweinchen','','pig-face'],['Äffchen','','monkey-face'],['Entchen','','duck'],['Bienchen','','honeybee'],['Glückskäfer','','lady-beetle'],['Schnecke','langsam aber sicher','snail'],['Faultier-Modus','','sloth'],['Eule','Nachtschicht','owl'],['Otterly cute','','otter'],['Seehund','','seal'],['Eisbär','','polar-bear'],['Giraffe','','giraffe'],['Nilpferd','','hippopotamus'],['Delfin','','dolphin'],['Krabbe','','crab'],['Kugelfisch','','blowfish'],['Küken','','hatching-chick'],['Hühnchen','','chicken'],['Streifenhörnchen','','chipmunk'],['Reh','','deer'],['Pferdchen','','horse-face']]},
   {id:'obst', n:'Obst & Gemüse', ic:'red-apple', size:'30x12',
-    styles:[{lay:'icon',font:'Fredoka'},{lay:'deco',font:'Archivo'},{lay:'icon',font:'Oswald',frame:'round'}],
+    styles:[{lay:'icon',font:'Fredoka'},{lay:'deco',font:'Archivo'},{lay:'icon',font:'Oswald',frame:'round'},{lay:'badge',font:'Fredoka'},{lay:'icon',frame:'dotted',font:'Fredoka'},{lay:'iconr',frame:'pill',font:'Archivo'}],
     items:[['Äpfel','','red-apple'],['Grüne Äpfel','','green-apple'],['Birnen','','pear'],['Mandarinen','','tangerine'],['Orangen','','tangerine'],['Zitronen','','lemon'],['Bananen','','banana'],['Wassermelone','','watermelon'],['Trauben','','grapes'],['Erdbeeren','','strawberry'],['Blaubeeren','','blueberries'],['Melone','','melon'],['Kirschen','','cherries'],['Pfirsiche','','peach'],['Mango','','mango'],['Ananas','','pineapple'],['Kokos','','coconut'],['Kiwi','','kiwi-fruit'],['Tomaten','','tomato'],['Avocado','','avocado'],['Aubergine','','eggplant'],['Kartoffeln','','potato'],['Möhren','','carrot'],['Mais','','ear-of-corn'],['Chili','','hot-pepper'],['Paprika','','bell-pepper'],['Gurken','','cucumber'],['Salat','','leafy-green'],['Brokkoli','','broccoli'],['Knoblauch','','garlic'],['Zwiebeln','','onion'],['Pilze','','mushroom'],['Champignons','','brown-mushroom'],['Obstschale','','grapes'],['Gemüsefach','','carrot'],['Smoothie','{datum}','strawberry'],['Apfelmus','{datum}','red-apple'],['Bananenbrot','{datum}','banana'],['Obstsalat','{datum}','kiwi-fruit'],['Snack-Box','Mia','red-apple']]},
   {id:'suess', n:'Süßes & Backen', ic:'cupcake', size:'40x12',
-    styles:[{lay:'deco',font:'Fredoka'},{lay:'icon',font:'Caveat'},{lay:'icon',font:'Fredoka',frame:'round'},{lay:'band',font:'Fredoka'}],
+    styles:[{lay:'deco',font:'Fredoka'},{lay:'icon',font:'Caveat'},{lay:'icon',font:'Fredoka',frame:'round'},{lay:'band',font:'Fredoka'},{lay:'iconr',frame:'scallop',font:'Fredoka'},{lay:'icon',frame:'stitch',font:'Fredoka'},{lay:'badge',font:'Caveat'}],
     items:[['Kekse','','cookie'],['Plätzchen','{datum}','cookie'],['Muffins','','cupcake'],['Cupcakes','','cupcake'],['Kuchen','','shortcake'],['Geburtstagskuchen','','birthday-cake'],['Donuts','','doughnut'],['Bonbons','','candy'],['Lollis','','lollipop'],['Schokolade','','chocolate-bar'],['Nervennahrung','','chocolate-bar'],['Popcorn','','popcorn'],['Eis','','ice-cream'],['Softeis','','soft-ice-cream'],['Honig','','honey-pot'],['Pfannkuchen','','pancakes'],['Croissants','','croissant'],['Brot','','bread'],['Baguette','','baguette-bread'],['Käse','','cheese-wedge'],['Eier','','egg'],['Milch','','glass-of-milk'],['Kakao','','hot-beverage'],['Tee','','teacup-without-handle'],['Bubble Tea','','bubble-tea'],['Babyflasche','','baby-bottle'],['Pizza-Abend','','pizza'],['Taco Tuesday','','taco'],['Sushi','','sushi'],['Reis','','cooked-rice'],['Suppe','','steaming-bowl'],['Salz','','salt'],['Marmelade','{datum}','jar'],['Süßigkeiten','Finger weg!','candy'],['Naschfach','','lollipop'],['Backzutaten','','cupcake'],['Streusel','','sparkles'],['Mit Liebe gebacken','','red-heart'],['Selbst gebacken','{datum}','cookie'],['Gute-Laune-Kekse','','cookie']]},
   {id:'herz', n:'Herzen & Natur', ic:'red-heart', size:'40x12',
-    styles:[{lay:'deco',font:'Caveat'},{lay:'icon',font:'Fredoka'},{lay:'deco',font:'Fredoka',frame:'round'}],
+    styles:[{lay:'deco',font:'Caveat'},{lay:'icon',font:'Fredoka'},{lay:'deco',font:'Fredoka',frame:'round'},{lay:'deco',frame:'ticket',font:'Caveat'},{lay:'icon',frame:'banner',font:'Fredoka'},{lay:'badge',font:'Fredoka'},{lay:'deco',frame:'dotted',font:'Fredoka'}],
     items:[['Hab dich lieb','','red-heart'],['Für dich','','two-hearts'],['Du bist super','','sparkling-heart'],['Danke','','heart-with-ribbon'],['Überraschung!','','wrapped-gift'],['Party!','','party-popper'],['Happy Birthday','','balloon'],['Frohe Weihnachten','','christmas-tree'],['Halloween','','jack-o-lantern'],['Buh!','','ghost'],['Prinzessin','','crown'],['Kleiner König','','crown'],['Gute Nacht','','crescent-moon'],['Träum schön','','glowing-star'],['Sonnenschein','','sun-with-face'],['Regenbogen','','rainbow'],['Glück','','four-leaf-clover'],['Viel Glück!','','four-leaf-clover'],['Frühling','','tulip'],['Sommer','','sunflower'],['Herbst','','brown-mushroom'],['Winter','','snowman'],['Schneeflocke','','snowflake'],['Blümchen','','blossom'],['Rose','','rose'],['Kirschblüte','','cherry-blossom'],['Kaktus','nicht gießen','cactus'],['Keimling','gesät {datum}','seedling'],['Kräuter','','herb'],['Wolke 7','','cloud'],['Sternchen','','star'],['Glitzer','','sparkles'],['To the moon','','rocket'],['Musik','','musical-notes'],['Zuhause','','house'],['Drache','','kite'],['Verliebt','','smiling-face-with-heart-eyes'],['Wow!','','star-struck'],['Feierabend','','partying-face'],['Kerze','','candle']]},
   {id:'vor', n:'Vorrat & Gläser', ic:'kitchen', size:'40x12',
-    styles:[{lay:'icon',icon:'grain',font:'Archivo'},{lay:'big',frame:'line',font:'Oswald'},{lay:'sub',font:'Roboto Slab',t2:'abgefüllt {datum}'},{lay:'band',icon:'kitchen',font:'Archivo'}],
+    styles:[{lay:'icon',icon:'grain',font:'Archivo'},{lay:'big',frame:'line',font:'Oswald'},{lay:'sub',font:'Roboto Slab',t2:'abgefüllt {datum}'},{lay:'band',icon:'kitchen',font:'Archivo'},{lay:'underline',frame:'stitch',font:'Roboto Slab'},{lay:'badge',icon:'kitchen',font:'Archivo'},{lay:'big',frame:'tag',font:'Oswald'}],
     items:[['Mehl','Type 405'],['Mehl','Type 550'],['Mehl','Type 1050'],['Dinkelmehl','Type 630'],['Vollkornmehl'],['Zucker'],['Brauner Zucker'],['Puderzucker'],['Rohrzucker'],['Basmatireis'],['Jasminreis'],['Risottoreis'],['Milchreis'],['Wildreis'],['Spaghetti'],['Penne'],['Fusilli'],['Farfalle'],['Lasagneplatten'],['Spätzle'],['Haferflocken'],['Müsli'],['Cornflakes'],['Rote Linsen'],['Braune Linsen'],['Belugalinsen'],['Kichererbsen'],['Kidneybohnen'],['Weiße Bohnen'],['Quinoa'],['Couscous'],['Bulgur'],['Polenta'],['Grieß'],['Hirse'],['Buchweizen'],['Chiasamen'],['Leinsamen'],['Sonnenblumenkerne'],['Kürbiskerne'],['Walnüsse'],['Haselnüsse'],['Mandeln'],['Cashews'],['Erdnüsse'],['Rosinen'],['Datteln'],['Kaffee','gemahlen','coffee'],['Kaffeebohnen','','coffee'],['Espresso','','coffee'],['Schwarzer Tee','','emoji_food_beverage'],['Grüner Tee','','emoji_food_beverage'],['Pfefferminztee','','emoji_food_beverage'],['Kamillentee','','emoji_food_beverage'],['Früchtetee','','emoji_food_beverage'],['Rooibos','','emoji_food_beverage'],['Kakao','','coffee'],['Backpulver'],['Natron'],['Trockenhefe'],['Speisestärke'],['Paniermehl'],['Kokosraspeln'],['Schokotropfen','','cookie'],['Kekse','','cookie'],['Gelatine'],['Honig'],['Popcornmais'],['Nudeln'],['Reis'],['Brotbackmischung','','bakery_dining'],['Sauerteig','','bakery_dining']]},
   {id:'frz', n:'Gefrierschrank', ic:'ac_unit', size:'40x12',
-    styles:[{lay:'info',icon:'ac_unit',font:'Archivo'},{lay:'info',icon:'kitchen',font:'Oswald',frame:'line'}],
+    styles:[{lay:'info',icon:'ac_unit',font:'Archivo'},{lay:'info',icon:'kitchen',font:'Oswald',frame:'line'},{lay:'info',icon:'ac_unit',font:'Archivo',frame:'dotted'},{lay:'header',icon:'ac_unit',font:'Archivo',frame:'line',t2:'{datum}'}],
     def:{t2:'{datum}', t3:'→ {datum+3M}'},
     items:[['Hackfleisch','{datum}','ac_unit','→ {datum+3M}'],['Hähnchen','{datum}','chicken','→ {datum+6M}'],['Rindfleisch','{datum}','ac_unit','→ {datum+9M}'],['Schweinefleisch','{datum}','ac_unit','→ {datum+6M}'],['Fisch','{datum}','fish','→ {datum+3M}'],['Suppe','{datum}','steaming-bowl','→ {datum+3M}'],['Brühe','{datum}','soup_kitchen','→ {datum+3M}'],['Bolognese','{datum}','ramen_dining','→ {datum+3M}'],['Chili con Carne','{datum}','soup_kitchen','→ {datum+3M}'],['Gulasch','{datum}','soup_kitchen','→ {datum+3M}'],['Eintopf','{datum}','soup_kitchen','→ {datum+3M}'],['Lasagne','{datum}','lunch_dining','→ {datum+3M}'],['Brot','{datum}','bread','→ {datum+3M}'],['Brötchen','{datum}','croissant','→ {datum+3M}'],['Kuchen','{datum}','shortcake','→ {datum+3M}'],['Pizza','{datum}','pizza','→ {datum+3M}'],['Gemüse','{datum}','broccoli','→ {datum+12M}'],['Beeren','{datum}','strawberry','→ {datum+12M}'],['Obst','{datum}','red-apple','→ {datum+12M}'],['Kräuter','{datum}','herb','→ {datum+6M}'],['Pesto','{datum}','eco','→ {datum+6M}'],['Butter','{datum}','kitchen','→ {datum+6M}'],['Käse gerieben','{datum}','cheese-wedge','→ {datum+3M}'],['Teig','{datum}','bakery_dining','→ {datum+3M}'],['Babybrei','{datum}','baby-bottle','→ {datum+3M}'],['Reste','{datum}','restaurant','→ {datum+2M}'],['Smoothie-Mix','{datum}','blender','→ {datum+6M}'],['Eiswürfel','','ice','']]},
   {id:'mhd', n:'Haltbarkeit & Reste', ic:'event', size:'30x12',
-    styles:[{lay:'sub',font:'Archivo',frame:'line'},{lay:'icon',icon:'event',font:'Archivo'},{lay:'sub',font:'Oswald',inv:true}],
+    styles:[{lay:'sub',font:'Archivo',frame:'line'},{lay:'icon',icon:'event',font:'Archivo'},{lay:'sub',font:'Oswald',inv:true},{lay:'divider',font:'Archivo',frame:'round'},{lay:'header',icon:'event',font:'Archivo'},{lay:'divider',font:'Oswald',frame:'corners'}],
     items:[['Geöffnet','am {datum}'],['Verbrauchen bis','{datum+3}'],['Verbrauchen bis','{datum+7}'],['Reste','vom {datum}'],['Selbstgemacht','{datum}'],['Eingekocht','{datum}'],['Mindestens haltbar','→ {datum+1J}'],['Milch','offen seit {datum}'],['Saft','offen seit {datum}'],['Sahne','offen seit {datum}'],['Brühe','gekocht {datum}'],['Babymilch','angerührt {datum}'],['Mittagessen','für morgen'],['Nicht essen!','reserviert'],['Erdbeermarmelade','{datum}'],['Kirschmarmelade','{datum}'],['Aprikosenmarmelade','{datum}'],['Pflaumenmus','{datum}'],['Johannisbeergelee','{datum}'],['Himbeermarmelade','{datum}'],['Holundergelee','{datum}'],['Quittengelee','{datum}'],['Saure Gurken','{datum}'],['Sauerkraut','{datum}'],['Kimchi','{datum}'],['Chutney','{datum}'],['Sirup','{datum}'],['Likör','angesetzt {datum}','liquor'],['Kombucha','angesetzt {datum}'],['Sauerteig','gefüttert {datum}']]},
   {id:'box', n:'Kisten & Ordnung', ic:'inventory_2', size:'50x14',
-    styles:[{lay:'band',icon:'inventory_2',font:'Archivo'},{lay:'icon',icon:'inventory_2',font:'Oswald',frame:'thick'},{lay:'big',inv:true,font:'Archivo'}],
+    styles:[{lay:'band',icon:'inventory_2',font:'Archivo'},{lay:'icon',icon:'inventory_2',font:'Oswald',frame:'thick'},{lay:'big',inv:true,font:'Archivo'},{lay:'header',icon:'inventory_2',font:'Archivo',frame:'line'},{lay:'badge',icon:'inventory_2',font:'Archivo',frame:'shadow'},{lay:'big',frame:'corners',font:'Oswald'}],
     items:[['Weihnachtsdeko','','park'],['Osterdeko','','egg'],['Werkzeug','','build'],['Kabel','','cable'],['Batterien','','battery_full'],['Ladegeräte','','battery_charging_full'],['Bastelsachen','','palette'],['Nähzeug','','checkroom'],['Medikamente','','medication'],['Erste Hilfe','','medical_services'],['Dokumente','','description'],['Fotos','','photo_camera'],['Winterkleidung','','ac_unit'],['Sommerkleidung','','sunny'],['Schuhe','','checkroom'],['Bettwäsche','','bed'],['Handtücher','','bathtub'],['Spielzeug','','toys'],['Lego','','extension'],['Bücher','','menu_book'],['Schrauben','','hardware'],['Dübel','','hardware'],['Nägel','','hardware'],['Glühbirnen','','lightbulb'],['Putzmittel','','cleaning_services'],['Ersatzteile','','settings'],['Gartengeräte','','yard'],['Camping','','hiking'],['Sportsachen','','sports_soccer'],['Geschenkpapier','','redeem'],['Kerzen','','local_fire_department'],['Rechnungen','','receipt_long'],['Garantiebelege','','receipt_long'],['Anleitungen','','menu_book'],['Schlüssel','','key'],['Keller','','stairs'],['Dachboden','','cottage'],['Garage','','garage'],['Kiste {nr}','','inventory_2'],['Umzug: Küche','','kitchen'],['Umzug: Bad','','bathtub'],['Umzug: Wohnzimmer','','chair'],['Umzug: Schlafzimmer','','bed'],['Umzug: Kinderzimmer','','toys'],['Umzug: Büro','','work'],['Spiele','','sports_esports'],['Musik','','music_note'],['Elektronik','','power'],['Hundesachen','','pets'],['Katzensachen','','pets']]},
   {id:'kab', n:'Kabel & Technik', ic:'cable', size:'40x12',
-    styles:[{lay:'repeat',font:'Archivo'},{lay:'icon',icon:'cable',font:'Oswald'}],
+    styles:[{lay:'repeat',font:'Archivo'},{lay:'icon',icon:'cable',font:'Oswald'},{lay:'icon',icon:'cable',font:'Archivo',frame:'tag'},{lay:'badge',icon:'cable',font:'Oswald'}],
     items:[['HDMI','','settings_input_hdmi'],['USB-C','','usb'],['Lightning','','usb'],['Micro-USB','','usb'],['Laptop','','computer'],['Router','','router'],['Fernseher','','tv'],['Monitor','','desktop_windows'],['Drucker','','print'],['Lautsprecher','','speaker'],['Kopfhörer','','headphones'],['Handy','','mobile'],['Tablet','','tablet'],['Kamera','','photo_camera'],['Konsole','','sports_esports'],['Verlängerung','','power'],['LAN','','lan'],['Antenne','','settings_input_antenna'],['Lampe','','lightbulb'],['Ventilator','','mode_fan'],['Kaffeemaschine','','coffee_maker'],['Wasserkocher','','kettle'],['Mixer','','blender'],['Toaster','','bakery_dining'],['Föhn','','air'],['Rasierer','','face'],['Zahnbürste','','brush'],['Smartwatch','','watch'],['E-Bike','','pedal_bike'],['Werkzeug-Akku','','battery_charging_full'],['Akku','','battery_full'],['Netzteil','','power'],['WLAN-Repeater','','wifi'],['Steckdose 1','','power'],['Steckdose 2','','power'],['Steckdose 3','','power']]},
   {id:'sch', n:'Schalter & Sicherungen', ic:'bolt', size:'30x12',
-    styles:[{lay:'icon',icon:'bolt',font:'Archivo'},{lay:'big',frame:'line',font:'Oswald'}],
+    styles:[{lay:'icon',icon:'bolt',font:'Archivo'},{lay:'big',frame:'line',font:'Oswald'},{lay:'badge',icon:'bolt',font:'Archivo'},{lay:'big',frame:'corners',font:'Archivo'},{lay:'icon',icon:'bolt',font:'Oswald',frame:'pill'}],
     items:['Küche','Bad','Flur','Wohnzimmer','Schlafzimmer','Kinderzimmer','Büro','Gästezimmer','Keller','Garage','Garten','Terrasse','Balkon','Dachboden','Herd','Backofen','Waschmaschine','Trockner','Spülmaschine','Kühlschrank','Heizung','Licht außen','Licht innen','Steckdosen','Rolläden','Durchlauferhitzer','Haupt-Schalter','FI-Schalter','Deckenlicht','Spiegellicht']},
   {id:'bad', n:'Bad & Haushalt', ic:'soap', size:'30x12',
-    styles:[{lay:'deco',icon:'water_drop',font:'Fredoka'},{lay:'big',frame:'round',font:'Archivo'},{lay:'icon',icon:'soap',font:'Oswald'}],
+    styles:[{lay:'deco',icon:'water_drop',font:'Fredoka'},{lay:'big',frame:'round',font:'Archivo'},{lay:'icon',icon:'soap',font:'Oswald'},{lay:'big',frame:'pill',font:'Fredoka'},{lay:'badge',icon:'water_drop',font:'Archivo'},{lay:'big',frame:'dotted',font:'Fredoka'}],
     items:['Shampoo','Spülung','Duschgel','Handseife','Bodylotion','Badesalz','Wattepads','Wattestäbchen','Zahnseide','Spülmittel','Waschmittel','Feinwaschmittel','Weichspüler','Fleckenmittel','Essig','Zitronensäure','Natron','Badreiniger','WC-Reiniger','Glasreiniger','Allzweckreiniger','Entkalker','Spültabs','Klarspüler','Regeneriersalz','Müllbeutel','Gelber Sack','Restmüll','Biomüll','Papier','Glas','Pfand',['Gäste-Handtücher','','bathtub'],['Ersatz-Zahnbürsten','','brush'],['Pflaster','','healing']]},
   {id:'buero', n:'Büro & Ordner', ic:'folder', size:'40x12',
-    styles:[{lay:'band',icon:'folder',font:'Archivo'},{lay:'sub',font:'Oswald',frame:'line',t2:'{datum}'}],
+    styles:[{lay:'band',icon:'folder',font:'Archivo'},{lay:'sub',font:'Oswald',frame:'line',t2:'{datum}'},{lay:'header',font:'Archivo',frame:'line',t2:'Ordner'},{lay:'badge',icon:'folder',font:'Archivo'},{lay:'divider',font:'Oswald',frame:'double',t2:'{datum}'}],
     items:[['Steuern 2026','','account_balance'],['Steuern 2025','','account_balance'],['Versicherungen','','health_and_safety'],['Bank','','savings'],['Auto','','directions_car'],['Wohnung','','home'],['Gesundheit','','medical_services'],['Arbeit','','work'],['Schule','','school'],['Verträge','','description'],['Rente','','savings'],['Kindergeld','','child_care'],['Handy & Internet','','mobile'],['Strom & Gas','','bolt'],['Miete','','home'],['Kredit','','account_balance'],['Zeugnisse','','school'],['Urkunden','','description'],['Haustier','','pets'],['Reisen','','flight'],['Garantien','','receipt_long'],['Quittungen','','receipt_long'],['Posteingang','','mail'],['Erledigt','','check_circle'],['Wichtig!','','priority_high'],['Ablage','','folder'],['Archiv','','archive'],['Projekte','','work'],['Ideen','','lightbulb'],['Privat','','lock']]},
   {id:'vers', n:'Versand & Hinweise', ic:'local_shipping', size:'50x14',
-    styles:[{lay:'icon',icon:'warning',font:'Archivo',frame:'thick'},{lay:'big',inv:true,font:'Oswald'}],
+    styles:[{lay:'icon',icon:'warning',font:'Archivo',frame:'thick'},{lay:'big',inv:true,font:'Oswald'},{lay:'big',frame:'brackets',font:'Oswald'},{lay:'icon',icon:'warning',font:'Archivo',frame:'shadow'},{lay:'big',frame:'bold',font:'Archivo'}],
     items:[['ZERBRECHLICH','Vorsicht!','wine_bar'],['Vorsicht Glas','','wine_bar'],['Nicht knicken','','description'],['Nicht stapeln','','inventory_2'],['Oben','','arrow_upward'],['Vor Nässe schützen','','umbrella'],['Bitte nicht werfen','','warning'],['Bitte klingeln','','notifications'],['Keine Werbung','','block'],['Paket bitte beim Nachbarn','','local_shipping'],['Retoure','','undo'],['Eilig','','bolt'],['Muster ohne Wert','','sell'],['Bücher','Büchersendung','menu_book'],['Privat','Persönlich','lock'],['Bitte nicht stören','','do_not_disturb_on'],['Achtung heiß','','local_fire_department'],['Nur für Erwachsene','','warning'],['Außer Betrieb','','block'],['Reserviert','','event']]},
   {id:'adr', n:'Absender & Adresse', ic:'mail', size:'50x14',
-    styles:[{lay:'lines',font:'Archivo'},{lay:'lines',font:'Roboto Slab',frame:'line'},{lay:'icon',icon:'home',font:'Archivo'}],
+    styles:[{lay:'lines',font:'Archivo'},{lay:'lines',font:'Roboto Slab',frame:'line'},{lay:'icon',icon:'home',font:'Archivo'},{lay:'lines',font:'Archivo',frame:'stitch'},{lay:'badge',icon:'home',font:'Archivo'}],
     items:[['Lena Schmidt','Musterstraße 12','','12345 Musterstadt'],['Familie Schmidt','Musterstraße 12','','12345 Musterstadt'],['Abs.: Lena Schmidt','Musterstraße 12, 12345 Musterstadt','',''],['Lena Schmidt','0151 2345678','','lena@example.de'],['Briefkasten','Schmidt · Weber','',''],['Klingel','Schmidt','','']]},
   {id:'code', n:'QR, Barcode & Preise', ic:'qr_code_2', size:'40x12',
     styles:[{}],
@@ -2553,16 +2557,16 @@ const CATS = [
       {t1:'{nr}',t2:'Garderobe',lay:'price',font:'Oswald',frame:'round'},
       {t1:'Inventar {nr}',lay:'qr',qr:'Inventar {nr}',font:'Space Mono'}]},
   {id:'schule', n:'Schule & Kinder', ic:'school', size:'40x12',
-    styles:[{lay:'sub',font:'Fredoka',frame:'round',t2:'Mia Schneider'},{lay:'deco',icon:'glowing-star',font:'Fredoka'},{lay:'band',icon:'edit',font:'Fredoka',t2:'Klasse 3b'},{lay:'icon',icon:'fox',font:'Fredoka',t2:'Mia Schneider'}],
+    styles:[{lay:'sub',font:'Fredoka',frame:'round',t2:'Mia Schneider'},{lay:'deco',icon:'glowing-star',font:'Fredoka'},{lay:'band',icon:'edit',font:'Fredoka',t2:'Klasse 3b'},{lay:'icon',icon:'fox',font:'Fredoka',t2:'Mia Schneider'},{lay:'header',icon:'edit',font:'Fredoka',t2:'Mia Schneider',frame:'round'},{lay:'icon',icon:'owl',font:'Fredoka',frame:'scallop',t2:'Mia Schneider'},{lay:'underline',font:'Caveat',t2:'Mia Schneider',frame:'dround'}],
     items:[['Mathe','','calculate'],['Deutsch','','menu_book'],['Englisch','','translate'],['Sachkunde','','public'],['Kunst','','palette'],['Musik','','music_note'],['Religion','','auto_stories'],['Ethik','','auto_stories'],['Biologie','','eco'],['Physik','','science'],['Chemie','','science'],['Geschichte','','history_edu'],['Erdkunde','','public'],['Französisch','','translate'],['Latein','','translate'],['Sport','','sports_soccer'],['Hausaufgaben','','edit'],['Vokabeln','','translate'],['Mia Schneider','','star'],['Gehört: Paul','','favorite'],['Brotdose','Mia','lunch_dining'],['Trinkflasche','Mia','water_drop'],['Turnbeutel','Mia','backpack'],['Schulranzen','Mia','backpack'],['Malkasten','Mia','palette'],['Federmappe','Mia','edit'],['Kita: Paul','','child_care'],['Wechselsachen','Paul','checkroom'],['Windeln','','child_care'],['Schnuller','','child_care']]},
   {id:'gesch', n:'Geschenke & Feste', ic:'redeem', size:'40x12',
-    styles:[{lay:'deco',icon:'red-heart',font:'Caveat'},{lay:'deco',icon:'sparkles',font:'Fredoka'},{lay:'big',frame:'double',font:'Caveat'},{lay:'icon',icon:'wrapped-gift',font:'Caveat'},{lay:'deco',icon:'party-popper',font:'Fredoka'}],
+    styles:[{lay:'deco',icon:'red-heart',font:'Caveat'},{lay:'deco',icon:'sparkles',font:'Fredoka'},{lay:'big',frame:'double',font:'Caveat'},{lay:'icon',icon:'wrapped-gift',font:'Caveat'},{lay:'deco',icon:'party-popper',font:'Fredoka'},{lay:'big',frame:'scallop',font:'Caveat'},{lay:'big',frame:'banner',font:'Fredoka'},{lay:'deco',icon:'sparkles',frame:'ticket',font:'Caveat'},{lay:'badge',icon:'wrapped-gift',font:'Fredoka'}],
     items:['Alles Gute!','Happy Birthday','Frohe Weihnachten','Frohe Ostern','Danke!','Für dich','Hab dich lieb','Herzlichen Glückwunsch','Viel Glück','Gute Besserung','Willkommen','Mit Liebe gemacht','Selbstgemacht','Prost!','Lieblingsmensch','Just married','Zur Taufe','Zur Hochzeit','Zum Muttertag','Zum Vatertag','Frohes neues Jahr','Schöne Feiertage','Nicht vor dem 24. öffnen','Von Herzen','Kleine Freude',['Für Oma','von Mia'],['Für Opa','von Paul'],['Für Mama','in Liebe'],['Für Papa','in Liebe'],'Du bist toll','Danke, liebe Lehrerin','Danke, lieber Lehrer','Gute Reise','Viel Erfolg','Zum Abschied','Prüfung bestanden!','Zur Einschulung','Zum Jubiläum','Merry Christmas','Happy Easter']},
   {id:'garten', n:'Pflanzen & Garten', ic:'potted_plant', size:'30x12',
-    styles:[{lay:'icon',font:'Archivo',t2:'gesät {datum}',icon:'seedling'},{lay:'icon',icon:'seedling',font:'Oswald'},{lay:'deco',icon:'seedling',font:'Fredoka'}],
+    styles:[{lay:'icon',font:'Archivo',t2:'gesät {datum}',icon:'seedling'},{lay:'icon',icon:'seedling',font:'Oswald'},{lay:'deco',icon:'seedling',font:'Fredoka'},{lay:'badge',icon:'seedling',font:'Archivo'},{lay:'icon',icon:'seedling',font:'Fredoka',frame:'stitch'},{lay:'divider',font:'Oswald',frame:'round',t2:'gesät',t3:'{datum}'}],
     items:[['Tomate','','tomato'],['Cherrytomate','','tomato'],['Gurke','','cucumber'],'Zucchini',['Paprika','','bell-pepper'],['Chili','','hot-pepper'],['Basilikum','','herb'],['Petersilie','','herb'],['Schnittlauch','','herb'],['Minze','','herb'],['Thymian','','herb'],['Rosmarin','','herb'],['Salat','','leafy-green'],['Rucola','','leafy-green'],'Radieschen',['Möhren','','carrot'],['Erdbeeren','','strawberry'],['Kürbis','','seedling'],['Bohnen','','seedling'],['Erbsen','','seedling'],['Mangold','','leafy-green'],['Spinat','','leafy-green'],'Kohlrabi','Lauch',['Zwiebeln','','onion'],['Kartoffeln','','potato'],['Sonnenblume','','sunflower'],'Kapuzinerkresse',['Lavendel','','blossom'],['Ringelblume','','blossom'],'Wicken',['Dahlien','','hibiscus'],['Tulpen','','tulip'],'Gießen: Mo + Do','Wenig gießen','Halbschatten','Volle Sonne','Monstera','Ficus',['Aloe Vera','','cactus'],['Kaktus','','cactus'],'Orchidee']},
   {id:'spass', n:'Sprüche & Sonstiges', ic:'mood', size:'40x12',
-    styles:[{lay:'big',font:'Caveat',frame:'round'},{lay:'big',inv:true,font:'Oswald'},{lay:'deco',icon:'star',font:'Archivo'}],
+    styles:[{lay:'big',font:'Caveat',frame:'round'},{lay:'big',inv:true,font:'Oswald'},{lay:'deco',icon:'star',font:'Archivo'},{lay:'big',frame:'shadow',font:'Archivo'},{lay:'big',frame:'dotted',font:'Caveat'},{lay:'big',frame:'banner',font:'Oswald'}],
     items:['Finger weg!','Meins!','Nur für Notfälle','Chef','Kaffee first','Nervennahrung','Geheim','Bitte auffüllen','Hier könnte Ihre Werbung stehen','Nicht wegwerfen','Kann weg','Leihgabe','Bitte zurückgeben','Ruhe bitte','Home Office','Bin gleich zurück','Gute Laune','Montag. Wieder.','Lieblingstasse','Snack-Vorrat']},
 ];
 
@@ -2583,17 +2587,17 @@ let favs = new Set(load('nb.favs', []));
 let mine = load('nb.mine', []);
 const FONTS = {'Archivo':800, 'Oswald':600, 'Roboto Slab':700, 'Fredoka':600, 'Caveat':700, 'Space Mono':700};
 const LAYOUTS = [
-  ['big','Groß'],['sub','2 Zeilen'],['icon','Symbol + Text'],['band','Block + Text'],['deco','Verziert'],
+  ['big','Groß'],['sub','2 Zeilen'],['underline','Unterstrichen'],['icon','Symbol links'],['iconr','Symbol rechts'],['badge','Symbol im Kreis'],['band','Block + Text'],['header','Kopfzeile'],['deco','Verziert'],['divider','Mit Trennlinie'],
   ['info','Datum-Info'],['lines','3 Zeilen'],['price','Preis'],['repeat','Kabel (wiederholt)'],
   ['qr','QR-Code'],['wifi','WLAN-QR'],['bar','Barcode']];
-const FRAMES = [['none','Ohne'],['line','Linie'],['thick','Dick'],['round','Rund'],['double','Doppelt'],['dashed','Gestrichelt']];
+const FRAMES = [['none','Ohne'],['line','Linie'],['thick','Dick'],['round','Rund'],['pill','Kapsel'],['bold','Kräftig rund'],['double','Doppelt'],['dround','Doppelt rund'],['dashed','Gestrichelt'],['dotted','Punkte'],['stitch','Naht'],['corners','Ecken'],['brackets','Klammern'],['ticket','Ticket'],['scallop','Wellen'],['tag','Anhänger'],['banner','Banner'],['shadow','Schatten']];
 const LAYF = { // welche Felder ein Layout braucht
-  big:['t1'], sub:['t1','t2'], icon:['t1','t2','icon'], band:['t1','t2','icon'], deco:['t1','icon'],
+  big:['t1'], sub:['t1','t2'], underline:['t1','t2'], iconr:['t1','t2','icon'], badge:['t1','t2','icon'], header:['t1','t2','icon'], divider:['t1','t2','t3'], icon:['t1','t2','icon'], band:['t1','t2','icon'], deco:['t1','icon'],
   info:['t1','t2','t3','icon'], lines:['t1','t2','t3'], price:['t1','t2'], repeat:['t1'],
   qr:['t1','t2','qr'], wifi:['t3','qr','t1','t2'], bar:['t1','qr']};
 const LABELS = {wifi:{t3:'WLAN-Name (SSID)', qr:'WLAN-Passwort', t1:'Überschrift', t2:'Untertext'},
   qr:{qr:'QR-Inhalt (Link, Text …)'}, bar:{qr:'Barcode-Inhalt'}, info:{t2:'Zeile 2', t3:'Zeile 3'},
-  lines:{t2:'Zeile 2', t3:'Zeile 3'}, price:{t1:'Preis / große Zahl', t2:'Kleiner Text'}};
+  lines:{t2:'Zeile 2', t3:'Zeile 3'}, price:{t1:'Preis / große Zahl', t2:'Kleiner Text'}, header:{t2:'Kopfzeile (weiß auf schwarz)'}, divider:{t2:'Rechts oben', t3:'Rechts unten'}};
 
 /* ---------- Vorlagen aufbauen ---------- */
 const TPL = [];
@@ -2689,14 +2693,53 @@ function drawBar(c, str, b) {
   return px * mods <= b.w + 1;
 }
 function frame(c, f, W, H, lw) {
-  if (f === 'none') return 0;
-  const t = f === 'thick' ? lw * 2 : lw, i = Math.round(lw * 0.8);
-  c.lineWidth = t; c.setLineDash(f === 'dashed' ? [lw * 3, lw * 2] : []);
-  const r = f === 'round' ? H * 0.22 : 0;
-  c.beginPath(); c.roundRect(i + t / 2, i + t / 2, W - 2 * i - t, H - 2 * i - t, r); c.stroke();
-  if (f === 'double') { const o = i + t * 2.2; c.lineWidth = Math.max(1, t / 2); c.beginPath(); c.rect(o, o, W - 2 * o, H - 2 * o); c.stroke(); }
-  c.setLineDash([]);
-  return i + t * (f === 'double' ? 3 : 1.6) + (f === 'round' ? H * 0.06 : 0);
+  const Z = {l: 0, r: 0, t: 0, b: 0}; if (!f || f === 'none') return Z;
+  const L = lw, i = Math.round(lw * 0.8), P = Math.PI;
+  const box = (t, r, dash, cap) => { c.lineWidth = t; c.setLineDash(dash || []); c.lineCap = cap || 'butt';
+    c.beginPath(); c.roundRect(i + t / 2, i + t / 2, W - 2 * i - t, H - 2 * i - t, r); c.stroke(); c.setLineDash([]); c.lineCap = 'butt'; };
+  const all = (v, side = 0) => ({l: v + side, r: v + side, t: v, b: v});
+  switch (f) {
+    case 'line': box(L, 0); return all(i + L * 1.8);
+    case 'thick': box(L * 2, 0); return all(i + L * 3);
+    case 'round': box(L, H * 0.22); return all(i + L * 1.8, H * 0.07);
+    case 'pill': box(L, H / 2); return all(i + L * 1.8, H * 0.22);
+    case 'bold': box(L * 3, H * 0.28); return all(i + L * 4, H * 0.06);
+    case 'dashed': box(L, H * 0.1, [L * 3, L * 2]); return all(i + L * 1.8, H * 0.03);
+    case 'dotted': box(L * 1.4, H * 0.16, [0.01, L * 2.6], 'round'); return all(i + L * 2.2, H * 0.05);
+    case 'double': { box(L, 0); const o = i + L * 2.4; c.lineWidth = Math.max(1, L / 2); c.beginPath(); c.rect(o, o, W - 2 * o, H - 2 * o); c.stroke(); return all(o + L * 1.5); }
+    case 'dround': { box(L, H * 0.25); const o = i + L * 2.4; c.lineWidth = Math.max(1, L / 2); c.beginPath(); c.roundRect(o, o, W - 2 * o, H - 2 * o, H * 0.18); c.stroke(); return all(o + L * 1.5, H * 0.06); }
+    case 'stitch': { c.lineWidth = L * 2; c.beginPath(); c.roundRect(i + L, i + L, W - 2 * i - 2 * L, H - 2 * i - 2 * L, H * 0.22); c.stroke();
+      c.strokeStyle = c.fillStyle === '#000000' ? '#fff' : '#000'; c.lineWidth = Math.max(1, L * 0.6); c.setLineDash([L * 1.6, L * 1.2]); c.stroke(); c.setLineDash([]); c.strokeStyle = c.fillStyle;
+      return all(i + L * 3, H * 0.06); }
+    case 'corners': { const k = H * 0.3, t = L * 1.6, x0 = i + t / 2, y0 = i + t / 2, x1 = W - x0, y1 = H - y0; c.lineWidth = t; c.lineCap = 'square'; c.beginPath();
+      c.moveTo(x0, y0 + k); c.lineTo(x0, y0); c.lineTo(x0 + k, y0); c.moveTo(x1 - k, y0); c.lineTo(x1, y0); c.lineTo(x1, y0 + k);
+      c.moveTo(x1, y1 - k); c.lineTo(x1, y1); c.lineTo(x1 - k, y1); c.moveTo(x0 + k, y1); c.lineTo(x0, y1); c.lineTo(x0, y1 - k); c.stroke(); c.lineCap = 'butt';
+      return all(i + t * 2, H * 0.04); }
+    case 'brackets': { const k = H * 0.16, t = L * 1.6, x0 = i + t / 2, y0 = i + t / 2, x1 = W - x0, y1 = H - y0; c.lineWidth = t; c.beginPath();
+      c.moveTo(x0 + k, y0); c.lineTo(x0, y0); c.lineTo(x0, y1); c.lineTo(x0 + k, y1); c.moveTo(x1 - k, y0); c.lineTo(x1, y0); c.lineTo(x1, y1); c.lineTo(x1 - k, y1); c.stroke();
+      return {l: i + t * 2.5, r: i + t * 2.5, t: i + t * 0.6, b: i + t * 0.6}; }
+    case 'ticket': { const r = H * 0.2, x = i + L / 2, y = x, w = W - 2 * x, h = H - 2 * y; c.lineWidth = L; c.beginPath();
+      c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arc(x + w, y, r, P, P / 2, true); c.lineTo(x + w, y + h - r); c.arc(x + w, y + h, r, 1.5 * P, P, true);
+      c.lineTo(x + r, y + h); c.arc(x, y + h, r, 0, -P / 2, true); c.lineTo(x, y + r); c.arc(x, y, r, P / 2, 0, true); c.closePath(); c.stroke();
+      return all(i + L * 2, r * 0.7); }
+    case 'scallop': { const d0 = H * 0.16, x = i + d0 / 2, w = W - 2 * x, n = Math.max(3, Math.round(w / d0)), d = w / n, yt = i + d / 2, yb = H - i - d / 2;
+      c.lineWidth = L; c.beginPath(); c.moveTo(x, yt);
+      for (let k = 0; k < n; k++) c.arc(x + d * (k + 0.5), yt, d / 2, P, 2 * P, false);
+      c.lineTo(x + w, yb);
+      for (let k = n - 1; k >= 0; k--) c.arc(x + d * (k + 0.5), yb, d / 2, 0, P, false);
+      c.closePath(); c.stroke(); return all(yt + L * 1.4, L); }
+    case 'tag': { const a = H * 0.34, x = i + L / 2, y = x, w = W - 2 * x, h = H - 2 * y; c.lineWidth = L; c.lineJoin = 'round'; c.beginPath();
+      c.moveTo(x + a, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h); c.lineTo(x + a, y + h); c.lineTo(x, y + h / 2); c.closePath(); c.stroke();
+      c.beginPath(); c.arc(x + a * 0.8, y + h / 2, H * 0.07, 0, 2 * P); c.stroke(); c.lineJoin = 'miter';
+      return {l: x + a * 0.8 + H * 0.12, r: i + L * 2, t: i + L * 1.8, b: i + L * 1.8}; }
+    case 'banner': { const n = H * 0.26, x = i + L / 2, y = x, w = W - 2 * x, h = H - 2 * y; c.lineWidth = L; c.lineJoin = 'round'; c.beginPath();
+      c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w - n, y + h / 2); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.lineTo(x + n, y + h / 2); c.closePath(); c.stroke(); c.lineJoin = 'miter';
+      return {l: x + n + L * 1.5, r: x + n + L * 1.5, t: i + L * 1.8, b: i + L * 1.8}; }
+    case 'shadow': { const sh = Math.round(L * 1.6); c.lineWidth = L; c.beginPath(); c.rect(i + L / 2, i + L / 2, W - 2 * i - L - sh, H - 2 * i - L - sh); c.stroke();
+      c.fillRect(i + sh, H - i - sh, W - 2 * i - sh, sh); c.fillRect(W - i - sh, i + sh, sh, H - 2 * i - sh);
+      return {l: i + L * 2, r: i + sh + L * 2, t: i + L * 2, b: i + sh + L * 2}; }
+  }
+  return Z;
 }
 function split(b, ratioTop, gap) { const h1 = (b.h - gap) * ratioTop; return [{...b, h: h1}, {...b, y: b.y + h1 + gap, h: b.h - h1 - gap}]; }
 
@@ -2707,9 +2750,10 @@ function render(st, W, H, nr) {
   c.fillStyle = st.inv ? '#000' : '#fff'; c.fillRect(0, 0, W, H);
   c.fillStyle = c.strokeStyle = fg;
   const lw = Math.max(2, Math.round(H / 40));
-  const fr = frame(c, st.frame, W, H, lw);
-  const m = Math.max(Math.round(H * 0.08), fr), gap = Math.round(H * 0.07);
-  const B = {x: m + (st.frame === 'round' ? H * 0.05 : 0), y: m, w: W - 2 * m - (st.frame === 'round' ? H * 0.1 : 0), h: H - 2 * m};
+  const fr = frame(c, st.frame, W, H, lw), m0 = Math.round(H * 0.08);
+  const m = Math.max(m0, fr.t), gap = Math.round(H * 0.07);
+  const bl = Math.max(m0, fr.l), br = Math.max(m0, fr.r), bt = Math.max(m0, fr.t), bb = Math.max(m0, fr.b);
+  const B = {x: bl, y: bt, w: W - bl - br, h: H - bt - bb};
   const o = {font: st.font, align: st.align, scale: (st.fs || 100) / 100};
   const t1 = expand(st.t1, nr), t2 = expand(st.t2, nr), t3 = expand(st.t3, nr), q = expand(st.qr, nr);
   const two = (b, a, z, r = 0.62) => { if (z.trim()) { const [u, d] = split(b, r, gap * 0.5); text(c, a, u, o); text(c, z, d, o); } else text(c, a, b, o); };
@@ -2726,6 +2770,30 @@ function render(st, W, H, nr) {
     const bw = Math.round(H * 1.0); c.fillRect(0, 0, bw, H); c.fillStyle = st.inv ? '#000' : '#fff';
     const s = H * 0.66; drawIcon(c, st.icon, (bw - s) / 2, (H - s) / 2, s); c.fillStyle = fg;
     two({x: bw + gap, y: B.y, w: W - bw - gap - m, h: B.h}, t1, t2);
+  } else if (L === 'iconr') {
+    const s = Math.min(B.h, B.w * 0.3); drawIcon(c, st.icon, B.x + B.w - s, B.y + (B.h - s) / 2, s);
+    two({x: B.x, y: B.y, w: B.w - s - gap, h: B.h}, t1, t2);
+  } else if (L === 'badge') {
+    const d = B.h; c.beginPath(); c.arc(B.x + d / 2, B.y + d / 2, d / 2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = st.inv ? '#000' : '#fff'; const s = d * 0.64; drawIcon(c, st.icon, B.x + (d - s) / 2, B.y + (d - s) / 2, s); c.fillStyle = fg;
+    two({x: B.x + d + gap, y: B.y, w: B.w - d - gap, h: B.h}, t1, t2);
+  } else if (L === 'header') {
+    const hh = Math.round(B.h * 0.44), x0 = Math.max(fr.l, Math.round(lw * 0.8)) , w0 = W - x0 - Math.max(fr.r, Math.round(lw * 0.8));
+    c.beginPath(); c.roundRect(B.x - gap * 0.6, B.y, B.w + gap * 1.2, hh, hh * 0.3); c.fill();
+    c.fillStyle = st.inv ? '#000' : '#fff';
+    const s = hh * 0.92, hb = {x: B.x, y: B.y + hh * 0.12, w: B.w, h: hh * 0.76};
+    if (t2.trim()) { drawIcon(c, st.icon, B.x, B.y + (hh - s) / 2, s); text(c, t2, {...hb, x: B.x + s + gap * 0.6, w: B.w - s - gap * 0.6}, o); }
+    else drawIcon(c, st.icon, B.x + (B.w - s) / 2, B.y + (hh - s) / 2, s);
+    c.fillStyle = fg;
+    text(c, t1, {x: B.x, y: B.y + hh + gap * 0.6, w: B.w, h: B.h - hh - gap * 0.6}, o);
+  } else if (L === 'divider') {
+    if (!(t2 + t3).trim()) text(c, t1, B, o);
+    else { const wl = B.w * 0.6; text(c, t1, {...B, w: wl - gap}, o);
+      c.lineWidth = Math.max(1, lw * 0.75); c.beginPath(); c.moveTo(B.x + wl, B.y + B.h * 0.08); c.lineTo(B.x + wl, B.y + B.h * 0.92); c.stroke();
+      text(c, [t2, t3].filter(x => x.trim()).join('\n'), {x: B.x + wl + gap, y: B.y, w: B.w - wl - gap, h: B.h}, o); }
+  } else if (L === 'underline') {
+    if (!t2.trim()) { text(c, t1, B, o); const y = B.y + B.h - lw; c.fillRect(B.x + B.w * 0.2, y, B.w * 0.6, lw); }
+    else { const [u, d] = split(B, 0.6, gap); text(c, t1, u, o); c.fillRect(B.x + B.w * 0.15, u.y + u.h + gap / 2 - lw / 2, B.w * 0.7, Math.max(1, lw * 0.7)); text(c, t2, d, o); }
   } else if (L === 'deco') {
     const s = Math.min(B.h * 0.7, B.w * 0.18);
     drawIcon(c, st.icon, B.x, B.y + (B.h - s) / 2, s); drawIcon(c, st.icon, B.x + B.w - s, B.y + (B.h - s) / 2, s);
@@ -2827,9 +2895,10 @@ function fieldsHtml() {
 }
 function buildEditor() {
   $('#fields').innerHTML = fieldsHtml();
-  $('#lay').innerHTML = LAYOUTS.map(([id, n]) => `<button class="chip${cur.lay === id ? ' on' : ''}" data-lay="${id}">${n}</button>`).join('');
+  $('#lay').innerHTML = LAYOUTS.map(([id, n]) => `<button class="opt${cur.lay === id ? ' on' : ''}" data-lay="${id}"><span class="mini" data-mini="lay:${id}"></span>${n}</button>`).join('');
   $('#fonts').innerHTML = Object.keys(FONTS).map(f => `<button class="chip${cur.font === f ? ' on' : ''}" data-font="${f}" style="font-family:'${f}';font-weight:${FONTS[f]}">${f}</button>`).join('');
-  $('#frames').innerHTML = FRAMES.map(([id, n]) => `<button class="chip${cur.frame === id ? ' on' : ''}" data-frame="${id}">${n}</button>`).join('');
+  $('#frames').innerHTML = FRAMES.map(([id, n]) => `<button class="opt${cur.frame === id ? ' on' : ''}" data-frame="${id}"><span class="mini" data-mini="frame:${id}"></span>${n}</button>`).join('');
+  minis();
   $('#size').innerHTML = SIZES.concat(SIZES.includes(cur.size) ? [] : [cur.size]).map(s => { const [l, h] = s.split('x'); return `<option value="${s}"${s === cur.size ? ' selected' : ''}>${h} × ${l} mm</option>`; }).join('');
   $('#inv').checked = !!cur.inv; $('#fs').value = cur.fs || 100; $('#copies').value = cur.copies;
   $('#seq').checked = !!cur.seq; $('#nfrom').value = cur.nFrom; $('#nto').value = cur.nTo;
@@ -2845,6 +2914,14 @@ function buildEditor() {
   $('#favbtn').textContent = favs.has(cur.id) ? '★ Favorit' : '☆ Favorit';
   preview();
 }
+function minis() {
+  document.querySelectorAll('[data-mini]').forEach(el => {
+    const [k, v] = el.dataset.mini.split(':'), t = {...cur, [k]: v};
+    if (k === 'lay' && (v === 'qr' || v === 'wifi' || v === 'bar') && !t.qr) t.qr = t.t1 || '123';
+    const cv = renderMono(t, cur.seq ? cur.nFrom : 1); el.replaceChildren(cv);
+  });
+}
+let mt; const minisSoon = () => { clearTimeout(mt); mt = setTimeout(minis, 350); };
 function preview() {
   const d = dims(cur.size), nr = cur.seq ? cur.nFrom : 1;
   const cv = renderMono(cur, nr); cv.id = 'pvc';
@@ -2862,7 +2939,7 @@ function preview() {
 function pages() { if (!cur.seq) return [1]; const a = Math.max(0, +cur.nFrom || 0), b = Math.min(a + 499, Math.max(a, +cur.nTo || a)); return Array.from({length: b - a + 1}, (_, i) => a + i); }
 function set(k, v, rebuild) { push(); cur[k] = v; save('nb.last', cur); rebuild ? buildEditor() : preview(); }
 
-$('#fields').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; cur[k] = e.target.value; cur.seq = /\{nr\}/i.test(cur.t1 + cur.t2 + cur.t3 + cur.qr) || cur.seq; $('#seq').checked = cur.seq; $('#seqbox').hidden = !cur.seq; preview(); save('nb.last', cur); });
+$('#fields').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; cur[k] = e.target.value; minisSoon(); cur.seq = /\{nr\}/i.test(cur.t1 + cur.t2 + cur.t3 + cur.qr) || cur.seq; $('#seq').checked = cur.seq; $('#seqbox').hidden = !cur.seq; preview(); save('nb.last', cur); });
 $('#fields').addEventListener('focusin', e => { if (e.target.dataset.k) { lastField = e.target; push(); } });
 $('#tokens').addEventListener('click', e => {
   const b = e.target.closest('[data-tok]'); if (!b) return;
@@ -2879,7 +2956,7 @@ $('#igroups').addEventListener('click', e => { const b = e.target.closest('[data
 $('#icons').addEventListener('click', e => { const b = e.target.closest('[data-icon]'); if (b) set('icon', b.dataset.icon, true); });
 $('#size').addEventListener('change', e => set('size', e.target.value));
 $('#inv').addEventListener('change', e => set('inv', e.target.checked));
-$('#fs').addEventListener('input', e => { cur.fs = +e.target.value; preview(); });
+$('#fs').addEventListener('input', e => { cur.fs = +e.target.value; preview(); minisSoon(); });
 $('#copies').addEventListener('input', e => { cur.copies = Math.max(1, Math.min(99, +e.target.value || 1)); preview(); });
 $('#seq').addEventListener('change', e => { cur.seq = e.target.checked; $('#seqbox').hidden = !cur.seq; preview(); });
 $('#nfrom').addEventListener('input', e => { cur.nFrom = +e.target.value; preview(); });

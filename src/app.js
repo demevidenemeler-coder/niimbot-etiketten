@@ -12,17 +12,17 @@ let favs = new Set(load('nb.favs', []));
 let mine = load('nb.mine', []);
 const FONTS = {'Archivo':800, 'Oswald':600, 'Roboto Slab':700, 'Fredoka':600, 'Caveat':700, 'Space Mono':700};
 const LAYOUTS = [
-  ['big','Groß'],['sub','2 Zeilen'],['icon','Symbol + Text'],['band','Block + Text'],['deco','Verziert'],
+  ['big','Groß'],['sub','2 Zeilen'],['underline','Unterstrichen'],['icon','Symbol links'],['iconr','Symbol rechts'],['badge','Symbol im Kreis'],['band','Block + Text'],['header','Kopfzeile'],['deco','Verziert'],['divider','Mit Trennlinie'],
   ['info','Datum-Info'],['lines','3 Zeilen'],['price','Preis'],['repeat','Kabel (wiederholt)'],
   ['qr','QR-Code'],['wifi','WLAN-QR'],['bar','Barcode']];
-const FRAMES = [['none','Ohne'],['line','Linie'],['thick','Dick'],['round','Rund'],['double','Doppelt'],['dashed','Gestrichelt']];
+const FRAMES = [['none','Ohne'],['line','Linie'],['thick','Dick'],['round','Rund'],['pill','Kapsel'],['bold','Kräftig rund'],['double','Doppelt'],['dround','Doppelt rund'],['dashed','Gestrichelt'],['dotted','Punkte'],['stitch','Naht'],['corners','Ecken'],['brackets','Klammern'],['ticket','Ticket'],['scallop','Wellen'],['tag','Anhänger'],['banner','Banner'],['shadow','Schatten']];
 const LAYF = { // welche Felder ein Layout braucht
-  big:['t1'], sub:['t1','t2'], icon:['t1','t2','icon'], band:['t1','t2','icon'], deco:['t1','icon'],
+  big:['t1'], sub:['t1','t2'], underline:['t1','t2'], iconr:['t1','t2','icon'], badge:['t1','t2','icon'], header:['t1','t2','icon'], divider:['t1','t2','t3'], icon:['t1','t2','icon'], band:['t1','t2','icon'], deco:['t1','icon'],
   info:['t1','t2','t3','icon'], lines:['t1','t2','t3'], price:['t1','t2'], repeat:['t1'],
   qr:['t1','t2','qr'], wifi:['t3','qr','t1','t2'], bar:['t1','qr']};
 const LABELS = {wifi:{t3:'WLAN-Name (SSID)', qr:'WLAN-Passwort', t1:'Überschrift', t2:'Untertext'},
   qr:{qr:'QR-Inhalt (Link, Text …)'}, bar:{qr:'Barcode-Inhalt'}, info:{t2:'Zeile 2', t3:'Zeile 3'},
-  lines:{t2:'Zeile 2', t3:'Zeile 3'}, price:{t1:'Preis / große Zahl', t2:'Kleiner Text'}};
+  lines:{t2:'Zeile 2', t3:'Zeile 3'}, price:{t1:'Preis / große Zahl', t2:'Kleiner Text'}, header:{t2:'Kopfzeile (weiß auf schwarz)'}, divider:{t2:'Rechts oben', t3:'Rechts unten'}};
 
 /* ---------- Vorlagen aufbauen ---------- */
 const TPL = [];
@@ -118,14 +118,53 @@ function drawBar(c, str, b) {
   return px * mods <= b.w + 1;
 }
 function frame(c, f, W, H, lw) {
-  if (f === 'none') return 0;
-  const t = f === 'thick' ? lw * 2 : lw, i = Math.round(lw * 0.8);
-  c.lineWidth = t; c.setLineDash(f === 'dashed' ? [lw * 3, lw * 2] : []);
-  const r = f === 'round' ? H * 0.22 : 0;
-  c.beginPath(); c.roundRect(i + t / 2, i + t / 2, W - 2 * i - t, H - 2 * i - t, r); c.stroke();
-  if (f === 'double') { const o = i + t * 2.2; c.lineWidth = Math.max(1, t / 2); c.beginPath(); c.rect(o, o, W - 2 * o, H - 2 * o); c.stroke(); }
-  c.setLineDash([]);
-  return i + t * (f === 'double' ? 3 : 1.6) + (f === 'round' ? H * 0.06 : 0);
+  const Z = {l: 0, r: 0, t: 0, b: 0}; if (!f || f === 'none') return Z;
+  const L = lw, i = Math.round(lw * 0.8), P = Math.PI;
+  const box = (t, r, dash, cap) => { c.lineWidth = t; c.setLineDash(dash || []); c.lineCap = cap || 'butt';
+    c.beginPath(); c.roundRect(i + t / 2, i + t / 2, W - 2 * i - t, H - 2 * i - t, r); c.stroke(); c.setLineDash([]); c.lineCap = 'butt'; };
+  const all = (v, side = 0) => ({l: v + side, r: v + side, t: v, b: v});
+  switch (f) {
+    case 'line': box(L, 0); return all(i + L * 1.8);
+    case 'thick': box(L * 2, 0); return all(i + L * 3);
+    case 'round': box(L, H * 0.22); return all(i + L * 1.8, H * 0.07);
+    case 'pill': box(L, H / 2); return all(i + L * 1.8, H * 0.22);
+    case 'bold': box(L * 3, H * 0.28); return all(i + L * 4, H * 0.06);
+    case 'dashed': box(L, H * 0.1, [L * 3, L * 2]); return all(i + L * 1.8, H * 0.03);
+    case 'dotted': box(L * 1.4, H * 0.16, [0.01, L * 2.6], 'round'); return all(i + L * 2.2, H * 0.05);
+    case 'double': { box(L, 0); const o = i + L * 2.4; c.lineWidth = Math.max(1, L / 2); c.beginPath(); c.rect(o, o, W - 2 * o, H - 2 * o); c.stroke(); return all(o + L * 1.5); }
+    case 'dround': { box(L, H * 0.25); const o = i + L * 2.4; c.lineWidth = Math.max(1, L / 2); c.beginPath(); c.roundRect(o, o, W - 2 * o, H - 2 * o, H * 0.18); c.stroke(); return all(o + L * 1.5, H * 0.06); }
+    case 'stitch': { c.lineWidth = L * 2; c.beginPath(); c.roundRect(i + L, i + L, W - 2 * i - 2 * L, H - 2 * i - 2 * L, H * 0.22); c.stroke();
+      c.strokeStyle = c.fillStyle === '#000000' ? '#fff' : '#000'; c.lineWidth = Math.max(1, L * 0.6); c.setLineDash([L * 1.6, L * 1.2]); c.stroke(); c.setLineDash([]); c.strokeStyle = c.fillStyle;
+      return all(i + L * 3, H * 0.06); }
+    case 'corners': { const k = H * 0.3, t = L * 1.6, x0 = i + t / 2, y0 = i + t / 2, x1 = W - x0, y1 = H - y0; c.lineWidth = t; c.lineCap = 'square'; c.beginPath();
+      c.moveTo(x0, y0 + k); c.lineTo(x0, y0); c.lineTo(x0 + k, y0); c.moveTo(x1 - k, y0); c.lineTo(x1, y0); c.lineTo(x1, y0 + k);
+      c.moveTo(x1, y1 - k); c.lineTo(x1, y1); c.lineTo(x1 - k, y1); c.moveTo(x0 + k, y1); c.lineTo(x0, y1); c.lineTo(x0, y1 - k); c.stroke(); c.lineCap = 'butt';
+      return all(i + t * 2, H * 0.04); }
+    case 'brackets': { const k = H * 0.16, t = L * 1.6, x0 = i + t / 2, y0 = i + t / 2, x1 = W - x0, y1 = H - y0; c.lineWidth = t; c.beginPath();
+      c.moveTo(x0 + k, y0); c.lineTo(x0, y0); c.lineTo(x0, y1); c.lineTo(x0 + k, y1); c.moveTo(x1 - k, y0); c.lineTo(x1, y0); c.lineTo(x1, y1); c.lineTo(x1 - k, y1); c.stroke();
+      return {l: i + t * 2.5, r: i + t * 2.5, t: i + t * 0.6, b: i + t * 0.6}; }
+    case 'ticket': { const r = H * 0.2, x = i + L / 2, y = x, w = W - 2 * x, h = H - 2 * y; c.lineWidth = L; c.beginPath();
+      c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arc(x + w, y, r, P, P / 2, true); c.lineTo(x + w, y + h - r); c.arc(x + w, y + h, r, 1.5 * P, P, true);
+      c.lineTo(x + r, y + h); c.arc(x, y + h, r, 0, -P / 2, true); c.lineTo(x, y + r); c.arc(x, y, r, P / 2, 0, true); c.closePath(); c.stroke();
+      return all(i + L * 2, r * 0.7); }
+    case 'scallop': { const d0 = H * 0.16, x = i + d0 / 2, w = W - 2 * x, n = Math.max(3, Math.round(w / d0)), d = w / n, yt = i + d / 2, yb = H - i - d / 2;
+      c.lineWidth = L; c.beginPath(); c.moveTo(x, yt);
+      for (let k = 0; k < n; k++) c.arc(x + d * (k + 0.5), yt, d / 2, P, 2 * P, false);
+      c.lineTo(x + w, yb);
+      for (let k = n - 1; k >= 0; k--) c.arc(x + d * (k + 0.5), yb, d / 2, 0, P, false);
+      c.closePath(); c.stroke(); return all(yt + L * 1.4, L); }
+    case 'tag': { const a = H * 0.34, x = i + L / 2, y = x, w = W - 2 * x, h = H - 2 * y; c.lineWidth = L; c.lineJoin = 'round'; c.beginPath();
+      c.moveTo(x + a, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h); c.lineTo(x + a, y + h); c.lineTo(x, y + h / 2); c.closePath(); c.stroke();
+      c.beginPath(); c.arc(x + a * 0.8, y + h / 2, H * 0.07, 0, 2 * P); c.stroke(); c.lineJoin = 'miter';
+      return {l: x + a * 0.8 + H * 0.12, r: i + L * 2, t: i + L * 1.8, b: i + L * 1.8}; }
+    case 'banner': { const n = H * 0.26, x = i + L / 2, y = x, w = W - 2 * x, h = H - 2 * y; c.lineWidth = L; c.lineJoin = 'round'; c.beginPath();
+      c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w - n, y + h / 2); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.lineTo(x + n, y + h / 2); c.closePath(); c.stroke(); c.lineJoin = 'miter';
+      return {l: x + n + L * 1.5, r: x + n + L * 1.5, t: i + L * 1.8, b: i + L * 1.8}; }
+    case 'shadow': { const sh = Math.round(L * 1.6); c.lineWidth = L; c.beginPath(); c.rect(i + L / 2, i + L / 2, W - 2 * i - L - sh, H - 2 * i - L - sh); c.stroke();
+      c.fillRect(i + sh, H - i - sh, W - 2 * i - sh, sh); c.fillRect(W - i - sh, i + sh, sh, H - 2 * i - sh);
+      return {l: i + L * 2, r: i + sh + L * 2, t: i + L * 2, b: i + sh + L * 2}; }
+  }
+  return Z;
 }
 function split(b, ratioTop, gap) { const h1 = (b.h - gap) * ratioTop; return [{...b, h: h1}, {...b, y: b.y + h1 + gap, h: b.h - h1 - gap}]; }
 
@@ -136,9 +175,10 @@ function render(st, W, H, nr) {
   c.fillStyle = st.inv ? '#000' : '#fff'; c.fillRect(0, 0, W, H);
   c.fillStyle = c.strokeStyle = fg;
   const lw = Math.max(2, Math.round(H / 40));
-  const fr = frame(c, st.frame, W, H, lw);
-  const m = Math.max(Math.round(H * 0.08), fr), gap = Math.round(H * 0.07);
-  const B = {x: m + (st.frame === 'round' ? H * 0.05 : 0), y: m, w: W - 2 * m - (st.frame === 'round' ? H * 0.1 : 0), h: H - 2 * m};
+  const fr = frame(c, st.frame, W, H, lw), m0 = Math.round(H * 0.08);
+  const m = Math.max(m0, fr.t), gap = Math.round(H * 0.07);
+  const bl = Math.max(m0, fr.l), br = Math.max(m0, fr.r), bt = Math.max(m0, fr.t), bb = Math.max(m0, fr.b);
+  const B = {x: bl, y: bt, w: W - bl - br, h: H - bt - bb};
   const o = {font: st.font, align: st.align, scale: (st.fs || 100) / 100};
   const t1 = expand(st.t1, nr), t2 = expand(st.t2, nr), t3 = expand(st.t3, nr), q = expand(st.qr, nr);
   const two = (b, a, z, r = 0.62) => { if (z.trim()) { const [u, d] = split(b, r, gap * 0.5); text(c, a, u, o); text(c, z, d, o); } else text(c, a, b, o); };
@@ -155,6 +195,30 @@ function render(st, W, H, nr) {
     const bw = Math.round(H * 1.0); c.fillRect(0, 0, bw, H); c.fillStyle = st.inv ? '#000' : '#fff';
     const s = H * 0.66; drawIcon(c, st.icon, (bw - s) / 2, (H - s) / 2, s); c.fillStyle = fg;
     two({x: bw + gap, y: B.y, w: W - bw - gap - m, h: B.h}, t1, t2);
+  } else if (L === 'iconr') {
+    const s = Math.min(B.h, B.w * 0.3); drawIcon(c, st.icon, B.x + B.w - s, B.y + (B.h - s) / 2, s);
+    two({x: B.x, y: B.y, w: B.w - s - gap, h: B.h}, t1, t2);
+  } else if (L === 'badge') {
+    const d = B.h; c.beginPath(); c.arc(B.x + d / 2, B.y + d / 2, d / 2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = st.inv ? '#000' : '#fff'; const s = d * 0.64; drawIcon(c, st.icon, B.x + (d - s) / 2, B.y + (d - s) / 2, s); c.fillStyle = fg;
+    two({x: B.x + d + gap, y: B.y, w: B.w - d - gap, h: B.h}, t1, t2);
+  } else if (L === 'header') {
+    const hh = Math.round(B.h * 0.44), x0 = Math.max(fr.l, Math.round(lw * 0.8)) , w0 = W - x0 - Math.max(fr.r, Math.round(lw * 0.8));
+    c.beginPath(); c.roundRect(B.x - gap * 0.6, B.y, B.w + gap * 1.2, hh, hh * 0.3); c.fill();
+    c.fillStyle = st.inv ? '#000' : '#fff';
+    const s = hh * 0.92, hb = {x: B.x, y: B.y + hh * 0.12, w: B.w, h: hh * 0.76};
+    if (t2.trim()) { drawIcon(c, st.icon, B.x, B.y + (hh - s) / 2, s); text(c, t2, {...hb, x: B.x + s + gap * 0.6, w: B.w - s - gap * 0.6}, o); }
+    else drawIcon(c, st.icon, B.x + (B.w - s) / 2, B.y + (hh - s) / 2, s);
+    c.fillStyle = fg;
+    text(c, t1, {x: B.x, y: B.y + hh + gap * 0.6, w: B.w, h: B.h - hh - gap * 0.6}, o);
+  } else if (L === 'divider') {
+    if (!(t2 + t3).trim()) text(c, t1, B, o);
+    else { const wl = B.w * 0.6; text(c, t1, {...B, w: wl - gap}, o);
+      c.lineWidth = Math.max(1, lw * 0.75); c.beginPath(); c.moveTo(B.x + wl, B.y + B.h * 0.08); c.lineTo(B.x + wl, B.y + B.h * 0.92); c.stroke();
+      text(c, [t2, t3].filter(x => x.trim()).join('\n'), {x: B.x + wl + gap, y: B.y, w: B.w - wl - gap, h: B.h}, o); }
+  } else if (L === 'underline') {
+    if (!t2.trim()) { text(c, t1, B, o); const y = B.y + B.h - lw; c.fillRect(B.x + B.w * 0.2, y, B.w * 0.6, lw); }
+    else { const [u, d] = split(B, 0.6, gap); text(c, t1, u, o); c.fillRect(B.x + B.w * 0.15, u.y + u.h + gap / 2 - lw / 2, B.w * 0.7, Math.max(1, lw * 0.7)); text(c, t2, d, o); }
   } else if (L === 'deco') {
     const s = Math.min(B.h * 0.7, B.w * 0.18);
     drawIcon(c, st.icon, B.x, B.y + (B.h - s) / 2, s); drawIcon(c, st.icon, B.x + B.w - s, B.y + (B.h - s) / 2, s);
@@ -256,9 +320,10 @@ function fieldsHtml() {
 }
 function buildEditor() {
   $('#fields').innerHTML = fieldsHtml();
-  $('#lay').innerHTML = LAYOUTS.map(([id, n]) => `<button class="chip${cur.lay === id ? ' on' : ''}" data-lay="${id}">${n}</button>`).join('');
+  $('#lay').innerHTML = LAYOUTS.map(([id, n]) => `<button class="opt${cur.lay === id ? ' on' : ''}" data-lay="${id}"><span class="mini" data-mini="lay:${id}"></span>${n}</button>`).join('');
   $('#fonts').innerHTML = Object.keys(FONTS).map(f => `<button class="chip${cur.font === f ? ' on' : ''}" data-font="${f}" style="font-family:'${f}';font-weight:${FONTS[f]}">${f}</button>`).join('');
-  $('#frames').innerHTML = FRAMES.map(([id, n]) => `<button class="chip${cur.frame === id ? ' on' : ''}" data-frame="${id}">${n}</button>`).join('');
+  $('#frames').innerHTML = FRAMES.map(([id, n]) => `<button class="opt${cur.frame === id ? ' on' : ''}" data-frame="${id}"><span class="mini" data-mini="frame:${id}"></span>${n}</button>`).join('');
+  minis();
   $('#size').innerHTML = SIZES.concat(SIZES.includes(cur.size) ? [] : [cur.size]).map(s => { const [l, h] = s.split('x'); return `<option value="${s}"${s === cur.size ? ' selected' : ''}>${h} × ${l} mm</option>`; }).join('');
   $('#inv').checked = !!cur.inv; $('#fs').value = cur.fs || 100; $('#copies').value = cur.copies;
   $('#seq').checked = !!cur.seq; $('#nfrom').value = cur.nFrom; $('#nto').value = cur.nTo;
@@ -274,6 +339,14 @@ function buildEditor() {
   $('#favbtn').textContent = favs.has(cur.id) ? '★ Favorit' : '☆ Favorit';
   preview();
 }
+function minis() {
+  document.querySelectorAll('[data-mini]').forEach(el => {
+    const [k, v] = el.dataset.mini.split(':'), t = {...cur, [k]: v};
+    if (k === 'lay' && (v === 'qr' || v === 'wifi' || v === 'bar') && !t.qr) t.qr = t.t1 || '123';
+    const cv = renderMono(t, cur.seq ? cur.nFrom : 1); el.replaceChildren(cv);
+  });
+}
+let mt; const minisSoon = () => { clearTimeout(mt); mt = setTimeout(minis, 350); };
 function preview() {
   const d = dims(cur.size), nr = cur.seq ? cur.nFrom : 1;
   const cv = renderMono(cur, nr); cv.id = 'pvc';
@@ -291,7 +364,7 @@ function preview() {
 function pages() { if (!cur.seq) return [1]; const a = Math.max(0, +cur.nFrom || 0), b = Math.min(a + 499, Math.max(a, +cur.nTo || a)); return Array.from({length: b - a + 1}, (_, i) => a + i); }
 function set(k, v, rebuild) { push(); cur[k] = v; save('nb.last', cur); rebuild ? buildEditor() : preview(); }
 
-$('#fields').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; cur[k] = e.target.value; cur.seq = /\{nr\}/i.test(cur.t1 + cur.t2 + cur.t3 + cur.qr) || cur.seq; $('#seq').checked = cur.seq; $('#seqbox').hidden = !cur.seq; preview(); save('nb.last', cur); });
+$('#fields').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; cur[k] = e.target.value; minisSoon(); cur.seq = /\{nr\}/i.test(cur.t1 + cur.t2 + cur.t3 + cur.qr) || cur.seq; $('#seq').checked = cur.seq; $('#seqbox').hidden = !cur.seq; preview(); save('nb.last', cur); });
 $('#fields').addEventListener('focusin', e => { if (e.target.dataset.k) { lastField = e.target; push(); } });
 $('#tokens').addEventListener('click', e => {
   const b = e.target.closest('[data-tok]'); if (!b) return;
@@ -308,7 +381,7 @@ $('#igroups').addEventListener('click', e => { const b = e.target.closest('[data
 $('#icons').addEventListener('click', e => { const b = e.target.closest('[data-icon]'); if (b) set('icon', b.dataset.icon, true); });
 $('#size').addEventListener('change', e => set('size', e.target.value));
 $('#inv').addEventListener('change', e => set('inv', e.target.checked));
-$('#fs').addEventListener('input', e => { cur.fs = +e.target.value; preview(); });
+$('#fs').addEventListener('input', e => { cur.fs = +e.target.value; preview(); minisSoon(); });
 $('#copies').addEventListener('input', e => { cur.copies = Math.max(1, Math.min(99, +e.target.value || 1)); preview(); });
 $('#seq').addEventListener('change', e => { cur.seq = e.target.checked; $('#seqbox').hidden = !cur.seq; preview(); });
 $('#nfrom').addEventListener('input', e => { cur.nFrom = +e.target.value; preview(); });

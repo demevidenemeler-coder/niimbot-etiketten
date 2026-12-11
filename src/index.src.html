@@ -64,6 +64,10 @@ body[data-view=gallery] #edit,body[data-view=edit] #gal,body[data-view=edit] .se
 textarea,select,input[type=number]{width:100%;font-size:16px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:46px;resize:vertical}
 textarea:focus,select:focus,input:focus{border-color:var(--ink);outline:none}
 .wrap{display:flex;flex-wrap:wrap;gap:8px}
+.opts{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:112px;gap:8px;padding:2px 2px 6px;scroll-snap-type:x proximity}
+.opt{display:flex;flex-direction:column;gap:6px;align-items:stretch;padding:6px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-size:13px;font-weight:600;text-align:center;scroll-snap-align:start;min-height:44px}
+.opt.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.mini{display:block;background:#fff;border-radius:4px;box-shadow:0 0 0 1px #0002;overflow:hidden}.mini canvas{width:100%;display:block;image-rendering:pixelated}
 #tokens .chip{min-height:36px;font-size:14px;border-style:dashed}
 #icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:240px;overflow:auto;padding:2px}
 .ic{height:52px;border-radius:10px;border:2px solid var(--line);background:#fff;color:#141414;display:flex;align-items:center;justify-content:center}
@@ -129,11 +133,11 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
         <p class="hint">Mehrere Zeilen: einfach Enter drücken. Platzhalter wie {datum+5} werden beim Drucken mit dem echten Datum ersetzt.</p>
       </div>
       <div class="grp"><h3>Größe der Etiketten (Breite × Länge)</h3><select id="size"></select></div>
-      <div class="grp"><h3>Aufbau</h3><div id="lay" class="wrap"></div></div>
+      <div class="grp"><h3>Aufbau</h3><div id="lay" class="opts scroll"></div></div>
       <div class="grp" id="iconbox"><h3>Symbol</h3><div id="igroups" class="scroll" style="display:flex;gap:8px;margin-bottom:8px"></div><div id="icons"></div></div>
       <div class="grp"><h3>Schrift</h3><div id="fonts" class="wrap"></div></div>
-      <div class="grp"><h3>Rahmen &amp; Stil</h3><div id="frames" class="wrap"></div>
-        <div class="row" style="margin-top:8px"><div id="align" class="wrap"></div><label class="tog"><input type="checkbox" id="inv"> Weiß auf Schwarz</label></div>
+      <div class="grp"><h3>Rahmen</h3><div id="frames" class="opts scroll"></div><h3 style="margin-top:14px">Stil</h3>
+        <div class="row"><div id="align" class="wrap"></div><label class="tog"><input type="checkbox" id="inv"> Weiß auf Schwarz</label></div>
         <label class="fld" style="margin-top:8px"><span>Textgröße</span><input type="range" id="fs" min="40" max="100" step="5"></label>
       </div>
       <div class="grp"><h3>Anzahl</h3>

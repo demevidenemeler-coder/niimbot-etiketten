@@ -22,6 +22,8 @@ npm run build
 ```
 Erzeugt `index.html` als einzelne Datei, die offline funktioniert.
 
+Veröffentlicht wird über GitHub Pages aus dem Branch `gh-pages`. Nach Änderungen committen und `npm run deploy` ausführen.
+
 ## Danke / Lizenzen
 - Druckprotokoll: [niimbluelib](https://github.com/MultiMote/niimbluelib) von MultiMote (MIT)
 - Symbole: [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0), [Fluent Emoji High Contrast](https://github.com/microsoft/fluentui-emoji) (MIT)

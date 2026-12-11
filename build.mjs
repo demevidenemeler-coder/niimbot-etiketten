@@ -46,12 +46,17 @@ groups.push(['Haushalt & Büro', mat]);
 if (missing.length) { console.error('Fehlende Symbole:', missing.join(', ')); process.exit(1); }
 
 // Schriften als data:-URIs
-const fonts = [['Archivo', 'archivo', [500, 700, 800]], ['Oswald', 'oswald', [600]], ['Roboto Slab', 'roboto-slab', [700]], ['Fredoka', 'fredoka', [600]], ['Caveat', 'caveat', [700]], ['Space Mono', 'space-mono', [700]]];
+// Variable Schriften (stufenlose Dicke) und einige feste
+const VAR = [['Archivo','archivo',100,900],['Inter','inter',100,900],['Montserrat','montserrat',100,900],['Lexend','lexend',100,900],
+  ['Oswald','oswald',200,700],['Roboto Condensed','roboto-condensed',100,900],['Fredoka','fredoka',300,700],['Nunito','nunito',200,1000],
+  ['Quicksand','quicksand',300,700],['Comfortaa','comfortaa',300,700],['Baloo 2','baloo-2',400,800],['Caveat','caveat',400,700],
+  ['Dancing Script','dancing-script',400,700],['Roboto Slab','roboto-slab',100,900],['Playfair Display','playfair-display',400,900]];
+const STAT = [['Space Mono','space-mono',[400,700]],['Bebas Neue','bebas-neue',[400]],['Pacifico','pacifico',[400]],['Permanent Marker','permanent-marker',[400]],
+  ['Lobster','lobster',[400]],['Patrick Hand','patrick-hand',[400]],['Abril Fatface','abril-fatface',[400]]];
 let css = '';
-for (const [fam, pkg, ws] of fonts) for (const w of ws) {
-  const b = fs.readFileSync(path.join(NM, `@fontsource/${pkg}/files/${pkg}-latin-${w}-normal.woff2`)).toString('base64');
-  css += `@font-face{font-family:"${fam}";font-weight:${w};font-style:normal;font-display:block;src:url(data:font/woff2;base64,${b}) format("woff2")}\n`;
-}
+const face = (fam, w, file) => `@font-face{font-family:"${fam}";font-weight:${w};font-style:normal;font-display:block;src:url(data:font/woff2;base64,${fs.readFileSync(file).toString('base64')}) format("woff2")}\n`;
+for (const [fam, pkg, a, b] of VAR) css += face(fam, `${a} ${b}`, path.join(NM, `@fontsource-variable/${pkg}/files/${pkg}-latin-wght-normal.woff2`));
+for (const [fam, pkg, ws] of STAT) for (const w of ws) css += face(fam, w, path.join(NM, `@fontsource/${pkg}/files/${pkg}-latin-${w}-normal.woff2`));
 
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
 let html = src('index.src.html')

@@ -10,7 +10,17 @@ const S = Object.assign({dpi:203, head:96, density:2, task:'auto', flip:false, c
 const saveS = () => save('nb.settings', S);
 let favs = new Set(load('nb.favs', []));
 let mine = load('nb.mine', []);
-const FONTS = {'Archivo':800, 'Oswald':600, 'Roboto Slab':700, 'Fredoka':600, 'Caveat':700, 'Space Mono':700};
+const F = (min, max, def, grp, ws) => ({min, max, def, grp, ws});
+const FONTS = {
+  'Archivo':F(100,900,800,'Klar'), 'Inter':F(100,900,700,'Klar'), 'Montserrat':F(100,900,700,'Klar'), 'Lexend':F(100,900,600,'Klar'), 'Space Mono':F(400,700,700,'Klar',[400,700]),
+  'Oswald':F(200,700,600,'Schmal'), 'Roboto Condensed':F(100,900,700,'Schmal'), 'Bebas Neue':F(400,400,400,'Schmal',[400]),
+  'Fredoka':F(300,700,600,'Rund & süß'), 'Nunito':F(200,1000,800,'Rund & süß'), 'Quicksand':F(300,700,700,'Rund & süß'), 'Comfortaa':F(300,700,700,'Rund & süß'), 'Baloo 2':F(400,800,700,'Rund & süß'),
+  'Caveat':F(400,700,700,'Handschrift'), 'Patrick Hand':F(400,400,400,'Handschrift',[400]), 'Permanent Marker':F(400,400,400,'Handschrift',[400]), 'Dancing Script':F(400,700,700,'Handschrift'), 'Pacifico':F(400,400,400,'Handschrift',[400]), 'Lobster':F(400,400,400,'Handschrift',[400]),
+  'Roboto Slab':F(100,900,700,'Klassisch'), 'Playfair Display':F(400,900,800,'Klassisch'), 'Abril Fatface':F(400,400,400,'Klassisch',[400])};
+const WN = {100:'Hauchdünn',200:'Sehr dünn',300:'Dünn',400:'Normal',500:'Mittel',600:'Halbfett',700:'Fett',800:'Extrafett',900:'Schwarz',1000:'Ultra'};
+function weights(f) { const d = FONTS[f] || FONTS.Archivo; if (d.ws) return d.ws; const r = []; for (let w = Math.ceil(d.min / 100) * 100; w <= d.max; w += 100) r.push(w); return r; }
+function fitWt(f, w) { const ws = weights(f); return ws.reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) ? b : a, ws[0]); }
+const ROLLKEY = 'nb.roll';
 const LAYOUTS = [
   ['big','Groß'],['sub','2 Zeilen'],['underline','Unterstrichen'],['icon','Symbol links'],['iconr','Symbol rechts'],['badge','Symbol im Kreis'],['band','Block + Text'],['header','Kopfzeile'],['deco','Verziert'],['divider','Mit Trennlinie'],
   ['info','Datum-Info'],['lines','3 Zeilen'],['price','Preis'],['repeat','Kabel (wiederholt)'],
@@ -75,21 +85,22 @@ function ratio(fam, wt) {
 }
 function text(c, str, b, o = {}) {
   let lines = String(str).split('\n'); if (!lines.join('').trim()) return 0;
-  const fam = o.font, wt = FONTS[fam] || 700, m = ratio(fam, wt), gap = 0.12;
+  const fam = FONTS[o.font] ? o.font : 'Archivo', wt = o.wt ? fitWt(fam, o.wt) : FONTS[fam].def, m = ratio(fam, wt), gap = 0.12, bo = o.boost || 0;
   const hasDesc = /[gjpqy,;]/.test(str), hasAcc = /[ÄÖÜ]/.test(str);
   const asc = hasAcc ? m.asc : m.cap * 1.02, desc = hasDesc ? m.desc : 0.02;
   const lineH = asc + desc;
   let s = b.h / (lines.length * lineH + (lines.length - 1) * gap);
   c.font = `${wt} 100px "${fam}"`;
   const wmax = Math.max(...lines.map(l => c.measureText(l).width)) / 100;
-  s = Math.min(s, b.w / wmax, o.max || 1e9) * (o.scale || 1);
+  s = Math.min(s, b.w / wmax, o.max || 1e9) * (o.scale || 1) / (1 + bo * 0.06);
   c.font = `${wt} ${s}px "${fam}"`; c.textBaseline = 'alphabetic';
   const total = s * (lines.length * lineH + (lines.length - 1) * gap);
   let y = b.y + (b.h - total) / 2 + asc * s;
   const al = o.align || 'c';
   c.textAlign = al === 'l' ? 'left' : al === 'r' ? 'right' : 'center';
   const x = al === 'l' ? b.x : al === 'r' ? b.x + b.w : b.x + b.w / 2;
-  for (const l of lines) { c.fillText(l, x, y); y += s * (lineH + gap); }
+  if (bo) { c.lineWidth = s * 0.032 * bo; c.lineJoin = 'round'; c.strokeStyle = c.fillStyle; }
+  for (const l of lines) { c.fillText(l, x, y); if (bo) c.strokeText(l, x, y); y += s * (lineH + gap); }
   return Math.max(...lines.map(l => c.measureText(l).width));
 }
 function qrMatrix(str) {
@@ -179,7 +190,7 @@ function render(st, W, H, nr) {
   const m = Math.max(m0, fr.t), gap = Math.round(H * 0.07);
   const bl = Math.max(m0, fr.l), br = Math.max(m0, fr.r), bt = Math.max(m0, fr.t), bb = Math.max(m0, fr.b);
   const B = {x: bl, y: bt, w: W - bl - br, h: H - bt - bb};
-  const o = {font: st.font, align: st.align, scale: (st.fs || 100) / 100};
+  const o = {font: st.font, wt: st.wt, boost: st.boost || 0, align: st.align, scale: (st.fs || 100) / 100};
   const t1 = expand(st.t1, nr), t2 = expand(st.t2, nr), t3 = expand(st.t3, nr), q = expand(st.qr, nr);
   const two = (b, a, z, r = 0.62) => { if (z.trim()) { const [u, d] = split(b, r, gap * 0.5); text(c, a, u, o); text(c, z, d, o); } else text(c, a, b, o); };
   const L = st.lay;
@@ -261,6 +272,8 @@ function dims(size) {
   return {l, h, W: Math.round(l * ppm), H: Math.min(Math.round(h * ppm), S.head), cut: Math.round(h * ppm) > S.head};
 }
 const renderMono = (st, nr) => { const d = dims(st.size); return mono(render(st, d.W, d.H, nr)); };
+const eff = t => S.roll ? {...t, size: S.roll} : t;
+const sizeName = z => { const [l, h] = z.split('x'); return `${h} × ${l} mm`; };
 
 /* ---------- Galerie ---------- */
 let cat = 'all', query = '';
@@ -276,16 +289,17 @@ function visible() {
 const io = new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting) return; io.unobserve(e.target);
   const t = byId(e.target.dataset.id); if (!t) return;
-  const cv = renderMono(t); cv.className = 'thumb'; e.target.querySelector('.pv').replaceChildren(cv);
+  const cv = renderMono(eff(t)); cv.className = 'thumb'; e.target.querySelector('.pv').replaceChildren(cv);
 }), {rootMargin: '300px'});
 function byId(id) { return mine.find(t => t.id === id) || TPL.find(t => t.id === id); }
 function gallery() {
   catChips();
+  $('#rollbtn').textContent = S.roll ? `Rolle: ${sizeName(S.roll)}` : 'Rollengröße wählen';
   const l = visible();
   $('#count').textContent = `${l.length} Vorlage${l.length === 1 ? '' : 'n'}`;
   const g = $('#grid');
   g.innerHTML = l.length ? l.map(t => {
-    const d = dims(t.size);
+    const d = dims(eff(t).size);
     return `<div class="card" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(expand(t.t1))}">
       <div class="pv" style="aspect-ratio:${d.W}/${d.H}"></div>
       <div class="meta"><span>${esc(expand(t.t1).split('\n')[0])}</span><small>${d.h}×${d.l}</small>
@@ -299,7 +313,8 @@ $('#search').addEventListener('input', e => { query = e.target.value.trim(); gal
 $('#grid').addEventListener('click', e => {
   const f = e.target.closest('[data-fav]'), d = e.target.closest('[data-del]');
   if (f) { const id = f.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); save('nb.favs', [...favs]); f.classList.toggle('on'); return; }
-  if (d) { mine = mine.filter(t => t.id !== d.dataset.del); save('nb.mine', mine); gallery(); return; }
+  if (d) { const old = mine.slice(); mine = mine.filter(t => t.id !== d.dataset.del); save('nb.mine', mine); gallery();
+    toast('Vorlage gelöscht', 5000, ['Rückgängig', () => { mine = old; save('nb.mine', mine); gallery(); }]); return; }
   const c = e.target.closest('.card'); if (c) openEditor(byId(c.dataset.id));
 });
 $('#grid').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('card')) openEditor(byId(e.target.dataset.id)); });
@@ -307,8 +322,8 @@ $('#grid').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 /* ---------- Editor ---------- */
 let cur = null, lastField = null, hist = [];
 function openEditor(t) {
-  cur = JSON.parse(JSON.stringify(t)); cur.copies = cur.copies || 1; cur.seq = /\{nr\}/i.test(cur.t1 + cur.t2 + cur.t3 + cur.qr); cur.nFrom = 1; cur.nTo = cur.seq ? 5 : 1;
-  hist = []; buildEditor(); show('edit'); save('nb.last', cur);
+  cur = JSON.parse(JSON.stringify(eff(t))); cur.wt = cur.wt || FONTS[cur.font]?.def || 700; cur.boost = cur.boost || 0; cur.copies = cur.copies || 1; cur.seq = /\{nr\}/i.test(cur.t1 + cur.t2 + cur.t3 + cur.qr); cur.nFrom = 1; cur.nTo = cur.seq ? 5 : 1;
+  hist = []; tab('text'); buildEditor(); show('edit'); save('nb.last', cur);
 }
 function show(v) { document.body.dataset.view = v; window.scrollTo(0, 0); }
 function push() { hist.push(JSON.stringify(cur)); if (hist.length > 50) hist.shift(); }
@@ -321,15 +336,20 @@ function fieldsHtml() {
 function buildEditor() {
   $('#fields').innerHTML = fieldsHtml();
   $('#lay').innerHTML = LAYOUTS.map(([id, n]) => `<button class="opt${cur.lay === id ? ' on' : ''}" data-lay="${id}"><span class="mini" data-mini="lay:${id}"></span>${n}</button>`).join('');
-  $('#fonts').innerHTML = Object.keys(FONTS).map(f => `<button class="chip${cur.font === f ? ' on' : ''}" data-font="${f}" style="font-family:'${f}';font-weight:${FONTS[f]}">${f}</button>`).join('');
+  const sample = esc((expand(cur.t1).split('\n')[0] || 'Abc').slice(0, 16));
+  const groups = [...new Set(Object.values(FONTS).map(f => f.grp))];
+  $('#fonts').innerHTML = groups.map(g => `<div class="fgrp"><h4>${g}</h4><div class="fgrid">${Object.keys(FONTS).filter(f => FONTS[f].grp === g).map(f =>
+    `<button class="fbtn${cur.font === f ? ' on' : ''}" data-font="${f}"><b style="font-family:'${f}';font-weight:${cur.font === f ? fitWt(f, cur.wt) : FONTS[f].def}">${sample}</b><small>${f}${weights(f).length > 1 ? '' : ' · nur eine Dicke'}</small></button>`).join('')}</div></div>`).join('');
+  wtUi();
   $('#frames').innerHTML = FRAMES.map(([id, n]) => `<button class="opt${cur.frame === id ? ' on' : ''}" data-frame="${id}"><span class="mini" data-mini="frame:${id}"></span>${n}</button>`).join('');
-  minis();
+  if (curTab === 'lay' || curTab === 'frame') minis();
   $('#size').innerHTML = SIZES.concat(SIZES.includes(cur.size) ? [] : [cur.size]).map(s => { const [l, h] = s.split('x'); return `<option value="${s}"${s === cur.size ? ' selected' : ''}>${h} × ${l} mm</option>`; }).join('');
   $('#inv').checked = !!cur.inv; $('#fs').value = cur.fs || 100; $('#copies').value = cur.copies;
   $('#seq').checked = !!cur.seq; $('#nfrom').value = cur.nFrom; $('#nto').value = cur.nTo;
-  $('#align').innerHTML = [['l', 'Links'], ['c', 'Mitte']].map(([a, n]) => `<button class="chip${(cur.align || 'c') === a ? ' on' : ''}" data-align="${a}">${n}</button>`).join('');
+  $('#align').innerHTML = [['l', 'Links'], ['c', 'Mitte'], ['r', 'Rechts']].map(([a, n]) => `<button class="${(cur.align || 'c') === a ? 'on' : ''}" data-align="${a}">${n}</button>`).join('');
+  $('#fsname').textContent = (cur.fs || 100) + ' %';
   const needIcon = (LAYF[cur.lay] || []).includes('icon');
-  $('#iconbox').hidden = !needIcon;
+  $('#iconbox').hidden = !needIcon; $('#noicon').hidden = needIcon;
   if (needIcon) {
     const gi = IGROUPS.findIndex(g => g[1].includes(cur.icon)); if (gi >= 0 && !buildEditor.keepGroup) igroup = gi; buildEditor.keepGroup = false;
     $('#igroups').innerHTML = IGROUPS.map(([g], i) => `<button class="chip${i === igroup ? ' on' : ''}" data-ig="${i}">${esc(g)}</button>`).join('');
@@ -340,13 +360,34 @@ function buildEditor() {
   preview();
 }
 function minis() {
-  document.querySelectorAll('[data-mini]').forEach(el => {
+  document.querySelectorAll(`.pane.on [data-mini]`).forEach(el => {
     const [k, v] = el.dataset.mini.split(':'), t = {...cur, [k]: v};
     if (k === 'lay' && (v === 'qr' || v === 'wifi' || v === 'bar') && !t.qr) t.qr = t.t1 || '123';
     const cv = renderMono(t, cur.seq ? cur.nFrom : 1); el.replaceChildren(cv);
   });
 }
 let mt; const minisSoon = () => { clearTimeout(mt); mt = setTimeout(minis, 350); };
+let curTab = 'text';
+function tab(t) {
+  curTab = t;
+  document.querySelectorAll('[data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
+  document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('on', p.dataset.pane === t));
+  if (cur && (t === 'lay' || t === 'frame')) minis();
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab(b.dataset.tab); b.scrollIntoView({inline: 'nearest', block: 'nearest'}); } });
+$('#pv').addEventListener('click', () => { tab('text'); const f = $('#fields textarea'); if (f) { f.focus(); f.select(); } });
+$('#addicon').addEventListener('click', () => { set('lay', 'icon', true); });
+function wtList() { return [...weights(cur.font).map(w => [w, 0]), [weights(cur.font).at(-1), 1], [weights(cur.font).at(-1), 2]]; }
+function wtUi() {
+  const L = wtList(), w = fitWt(cur.font, cur.wt), i = Math.max(0, L.findIndex(([a, b]) => a === w && b === (cur.boost || 0)));
+  $('#wt').max = L.length - 1; $('#wt').value = i;
+  const [a, b] = L[i];
+  $('#wtname').textContent = b ? (b === 1 ? 'Extra fett' : 'Super fett') : `${WN[a] || a}`;
+  $('#wthint').textContent = !b && a <= 300 ? 'Sehr dünne Schrift kann auf Thermopapier blass werden – zum Drucken lieber etwas dicker.' : weights(cur.font).length === 1 ? 'Diese Schrift gibt es nur in einer Dicke – mit dem Regler wird sie per Kontur dicker.' : '';
+}
+$('#wt').addEventListener('input', e => { const [a, b] = wtList()[+e.target.value]; if (!$('#wt').dataset.pushed) { push(); $('#wt').dataset.pushed = 1; } cur.wt = a; cur.boost = b; wtUi(); preview(); minisSoon();
+  document.querySelectorAll('.fbtn.on b').forEach(x => x.style.fontWeight = a); save('nb.last', cur); });
+$('#wt').addEventListener('change', () => delete $('#wt').dataset.pushed);
 function preview() {
   const d = dims(cur.size), nr = cur.seq ? cur.nFrom : 1;
   const cv = renderMono(cur, nr); cv.id = 'pvc';
@@ -358,7 +399,8 @@ function preview() {
   if (cur.lay === 'bar') { const pat = code128(expand(cur.qr || cur.t1, nr)); const mods = [...pat].reduce((a, x) => a + +x, 0); if (mods * 2 > d.W) notes.push('Barcode ist sehr dicht – evtl. schlecht lesbar. Kürzerer Inhalt oder längeres Etikett hilft.'); }
   const n = pages().length * cur.copies;
   $('#pvnote').textContent = notes.join(' ');
-  $('#printbtn').textContent = n > 1 ? `${n} Etiketten drucken` : 'Drucken';
+  const con = client?.isConnected?.();
+  $('#printbtn').textContent = (con ? '' : 'Verbinden & ') + (n > 1 ? `${n} Etiketten drucken` : 'drucken').replace(/^d/, con ? 'D' : 'd');
   $('#pvdim').textContent = `${d.h} × ${d.l} mm · ${d.W}×${d.H} px`;
 }
 function pages() { if (!cur.seq) return [1]; const a = Math.max(0, +cur.nFrom || 0), b = Math.min(a + 499, Math.max(a, +cur.nTo || a)); return Array.from({length: b - a + 1}, (_, i) => a + i); }
@@ -374,24 +416,24 @@ $('#tokens').addEventListener('click', e => {
   f.dispatchEvent(new Event('input', {bubbles: true}));
 });
 $('#lay').addEventListener('click', e => { const b = e.target.closest('[data-lay]'); if (b) set('lay', b.dataset.lay, true); });
-$('#fonts').addEventListener('click', e => { const b = e.target.closest('[data-font]'); if (b) set('font', b.dataset.font, true); });
+$('#fonts').addEventListener('click', e => { const b = e.target.closest('[data-font]'); if (!b) return; push(); cur.font = b.dataset.font; cur.wt = FONTS[cur.font].def; cur.boost = 0; save('nb.last', cur); buildEditor(); });
 $('#frames').addEventListener('click', e => { const b = e.target.closest('[data-frame]'); if (b) set('frame', b.dataset.frame, true); });
 $('#align').addEventListener('click', e => { const b = e.target.closest('[data-align]'); if (b) set('align', b.dataset.align, true); });
 $('#igroups').addEventListener('click', e => { const b = e.target.closest('[data-ig]'); if (!b) return; igroup = +b.dataset.ig; buildEditor.keepGroup = true; buildEditor(); });
 $('#icons').addEventListener('click', e => { const b = e.target.closest('[data-icon]'); if (b) set('icon', b.dataset.icon, true); });
-$('#size').addEventListener('change', e => set('size', e.target.value));
+$('#size').addEventListener('change', e => { set('size', e.target.value); S.roll = e.target.value; saveS(); settingsUi(); toast(`Rollengröße gemerkt: ${sizeName(S.roll)}`); });
 $('#inv').addEventListener('change', e => set('inv', e.target.checked));
-$('#fs').addEventListener('input', e => { cur.fs = +e.target.value; preview(); minisSoon(); });
+$('#fs').addEventListener('input', e => { cur.fs = +e.target.value; $('#fsname').textContent = cur.fs + ' %'; preview(); minisSoon(); });
 $('#copies').addEventListener('input', e => { cur.copies = Math.max(1, Math.min(99, +e.target.value || 1)); preview(); });
 $('#seq').addEventListener('change', e => { cur.seq = e.target.checked; $('#seqbox').hidden = !cur.seq; preview(); });
 $('#nfrom').addEventListener('input', e => { cur.nFrom = +e.target.value; preview(); });
 $('#nto').addEventListener('input', e => { cur.nTo = +e.target.value; preview(); });
 $('#undo').addEventListener('click', () => { const h = hist.pop(); if (h) { cur = JSON.parse(h); buildEditor(); } });
-$('#back').addEventListener('click', () => { show('gallery'); gallery(); });
+$('#back').addEventListener('click', () => { show('gallery'); gallery(); $('#lastbtn').hidden = false; });
 $('#favbtn').addEventListener('click', () => { favs.has(cur.id) ? favs.delete(cur.id) : favs.add(cur.id); save('nb.favs', [...favs]); buildEditor(); });
 $('#savebtn').addEventListener('click', () => {
   const t = JSON.parse(JSON.stringify(cur)); t.id = 'm' + Date.now(); t.mine = true; t.cat = 'mine';
-  mine.unshift(t); save('nb.mine', mine); cur.id = t.id; cur.mine = true; toast('Gespeichert unter „Meine“');
+  mine.unshift(t); save('nb.mine', mine); cur.id = t.id; cur.mine = true; toast('Gespeichert unter „Meine“', 4000, ['Anzeigen', () => { cat = 'mine'; show('gallery'); gallery(); }]);
 });
 $('#pngbtn').addEventListener('click', async () => {
   const src = renderMono(cur, cur.seq ? cur.nFrom : 1), k = 4, cv = document.createElement('canvas');
@@ -407,7 +449,7 @@ $('#pngbtn').addEventListener('click', async () => {
 /* ---------- Drucker ---------- */
 let client = null, busy = false;
 const btOk = () => !!(navigator.bluetooth && NB);
-function status(msg, kind) { $('#pstat').textContent = msg; $('#pdot').dataset.s = kind || ''; $('#pchip').dataset.s = kind || ''; $('#pchipt').textContent = kind === 'ok' ? (client?.getModelMetadata()?.model || 'Verbunden') : 'Drucker'; }
+function status(msg, kind) { if (cur) setTimeout(preview); $('#pstat').textContent = msg; $('#pdot').dataset.s = kind || ''; $('#pchip').dataset.s = kind || ''; $('#pchipt').textContent = kind === 'ok' ? (client?.getModelMetadata()?.model || 'Verbunden') : 'Drucker'; }
 async function connect() {
   if (!btOk()) { sheet(true); status('Bluetooth ist hier nicht verfügbar. Öffne die App in Chrome auf Android (über https).', 'err'); return false; }
   try {
@@ -423,6 +465,9 @@ async function connect() {
     if (meta) { S.dmin = meta.densityMin; S.dmax = meta.densityMax; if (S.density > meta.densityMax) S.density = meta.densityDefault; }
     saveS(); settingsUi();
     status(`Verbunden: ${meta?.model || 'unbekanntes Modell'}${info?.printheadWidth ? ` · Kopf ${info.printheadWidth} px` : ''}`, 'ok');
+    rollFromPrinter();
+    client.on('rfidinfofetched', rollFromPrinter);
+    client.on('heartbeat', e => { const b = e.data?.batteryPercents; if (b != null) $('#pchipt').textContent = `${client.getModelMetadata()?.model || 'Drucker'} · ${b}%`; });
     if (cur) preview();
     return true;
   } catch (e) {
@@ -430,6 +475,19 @@ async function connect() {
     status(/user cancel|cancelled|canceled/i.test(m) ? 'Abgebrochen' : /SecurityError|permission|not allowed|disallowed|feature policy/i.test(m + e?.name) ? 'Bluetooth ist in dieser Ansicht gesperrt. Öffne die App direkt in Chrome.' : 'Verbindung fehlgeschlagen: ' + m, 'err');
     return false;
   }
+}
+function rollFromPrinter() {
+  try {
+    const r = client.getRfidInfo?.() || {}, p = r.paperInfo, lab = r.labelRfidInfo;
+    let msg = '';
+    if (p?.valid && p.paperWidthPixel && p.paperHeightPixel) {
+      const ppm = S.dpi / 25.4, a = Math.round(p.paperWidthPixel / ppm), b = Math.round(p.paperHeightPixel / ppm);
+      const z = `${Math.max(a, b)}x${Math.min(a, b)}`;
+      if (Math.min(a, b) >= 8 && Math.max(a, b) <= 200) { S.roll = z; saveS(); settingsUi(); gallery(); if (cur) { cur.size = z; buildEditor(); } msg = `Rolle erkannt: ${sizeName(z)}`; }
+    }
+    if (lab?.tagPresent && lab.allPaper) { const left = lab.allPaper - lab.usedPaper; msg += (msg ? ' · ' : '') + `noch ca. ${left} Etiketten`; }
+    if (msg) { $('#rollhint').textContent = msg; toast(msg); }
+  } catch {}
 }
 async function doPrint() {
   if (busy) return;
@@ -466,6 +524,7 @@ $('#connect').addEventListener('click', connect);
 $('#disconnect').addEventListener('click', async () => { try { await client?.disconnect(); } catch {} status('Getrennt', ''); });
 function sheet(o) { document.body.classList.toggle('sheet', o); }
 function settingsUi() {
+  $('#roll').innerHTML = `<option value="">Je nach Vorlage</option>` + SIZES.concat(S.roll && !SIZES.includes(S.roll) ? [S.roll] : []).map(z => `<option value="${z}"${S.roll === z ? ' selected' : ''}>${sizeName(z)}</option>`).join('');
   const mn = S.dmin || 1, mx = S.dmax || 5;
   $('#density').min = mn; $('#density').max = mx; $('#density').value = S.density; $('#dval').textContent = `${S.density} (von ${mn}–${mx})`;
   $('#flip').checked = S.flip;
@@ -473,22 +532,30 @@ function settingsUi() {
   $('#task').innerHTML = ['auto', ...names].map(n => `<option value="${n}"${S.task === n ? ' selected' : ''}>${n === 'auto' ? 'Automatisch (empfohlen)' : n}</option>`).join('');
   $('#head').value = S.head; $('#dpi').value = S.dpi;
 }
+$('#roll').addEventListener('change', e => { S.roll = e.target.value || null; saveS(); gallery(); if (cur) { cur.size = S.roll || cur.size; buildEditor(); } });
+$('#rollbtn').addEventListener('click', () => { sheet(true); setTimeout(() => $('#roll').focus(), 300); });
+$('#helpok').addEventListener('click', () => { $('#help').hidden = true; save('nb.help', 1); });
 $('#density').addEventListener('input', e => { S.density = +e.target.value; saveS(); settingsUi(); });
 $('#flip').addEventListener('change', e => { S.flip = e.target.checked; saveS(); });
 $('#task').addEventListener('change', e => { S.task = e.target.value; saveS(); });
 $('#head').addEventListener('change', e => { S.head = +e.target.value || 96; saveS(); if (cur) preview(); gallery(); });
 $('#dpi').addEventListener('change', e => { S.dpi = +e.target.value || 203; saveS(); if (cur) preview(); gallery(); });
 
-let tt; function toast(m, ms = 2600) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms); }
+let tt; function toast(m, ms = 2600, act) {
+  const t = $('#toast'); t.textContent = m;
+  if (act) { const b = document.createElement('button'); b.textContent = act[0]; b.onclick = () => { t.classList.remove('on'); act[1](); }; t.append(b); }
+  t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms);
+}
 
 /* ---------- Start ---------- */
-$('#newbtn').addEventListener('click', () => openEditor({id: 'new', lay: 'big', font: 'Archivo', frame: 'none', inv: false, icon: 'label', t1: 'Mein Etikett', t2: '', t3: '', qr: '', size: '30x12', align: 'c', fs: 100}));
+$('#newbtn').addEventListener('click', () => openEditor({id: 'new', lay: 'big', font: 'Archivo', frame: 'round', inv: false, icon: 'star', t1: 'Mein Etikett', t2: '', t3: '', qr: '', size: '30x12', align: 'c', fs: 100}));
 $('#lastbtn').addEventListener('click', () => { const l = load('nb.last', null); if (l) openEditor(l); });
-Promise.all([loadIcons(), ...Object.entries(FONTS).map(([f, w]) => document.fonts.load(`${w} 20px "${f}"`, 'ÄHgy').catch(() => {}))]).then(() => {
+Promise.all([loadIcons(), ...Object.keys(FONTS).map(f => document.fonts.load(`${FONTS[f].def} 20px "${f}"`, 'ÄHgy').catch(() => {}))]).then(() => {
+  $('#help').hidden = !!load('nb.help', 0);
   settingsUi(); status(btOk() ? 'Nicht verbunden' : 'Bluetooth hier nicht verfügbar', '');
   $('#lastbtn').hidden = !load('nb.last', null);
   $('#total').textContent = TPL.length;
   show('gallery'); gallery();
 });
-window.__nb = {render, renderMono, TPL, openEditor, expand};
+window.__nb = {render, renderMono, TPL, openEditor, expand, FONTS, tab};
 }

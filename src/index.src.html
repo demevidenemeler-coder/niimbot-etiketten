@@ -35,7 +35,7 @@ header .btn{border-color:var(--bandink);color:var(--bandink)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 header .chip{color:var(--bandink)}header .chip.on{background:var(--bandink);color:var(--band);border-color:var(--bandink)}
 main{max-width:1240px;margin:0 auto;padding:16px}
-.bar{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;color:var(--mute);font-size:14px}
+.bar{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:12px;color:var(--mute);font-size:14px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
 .card{background:var(--card);border-radius:14px;padding:10px;border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:transform .12s}
 .card:hover{transform:translateY(-2px)}
@@ -57,7 +57,7 @@ body[data-view=gallery] #edit,body[data-view=edit] #gal,body[data-view=edit] .se
 #pv canvas{width:100%;image-rendering:pixelated;display:block}
 .pvinfo{display:flex;justify-content:space-between;gap:10px;color:#141414b0;font-size:13px;margin-top:8px}
 #pvnote{color:#9a2512;font-weight:600}
-.ed{display:grid;gap:18px;max-width:760px;margin:0 auto}
+.ed{max-width:760px;margin:0 auto}
 .grp h3{font-size:14px;font-weight:700;margin:0 0 8px;color:var(--mute)}
 .fld{display:grid;gap:4px;margin-bottom:10px}
 .fld span{font-size:14px;color:var(--mute);font-weight:600}
@@ -86,6 +86,28 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .step input{width:44px!important;border:0!important;text-align:center;padding:0!important;min-height:0!important;-moz-appearance:textfield}
 .edtop{display:flex;gap:8px;max-width:760px;margin:0 auto 14px}
 .edtop .btn{flex:none}.edtop .sp{flex:1}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:12px -4px 0;padding:4px;background:#14141414;border-radius:12px}
+.tabs button{flex:1 0 auto;min-height:42px;border:0;border-radius:9px;background:none;font-weight:700;font-size:14px;color:#141414;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:400px){.tabs{gap:0;margin-inline:-8px}.tabs button{font-size:12px;padding:0}}
+.tabs button.on{background:#141414;color:var(--band)}
+.pane{display:none}.pane.on{display:block}
+.pane h3,.grp h3{font-size:14px;font-weight:700;margin:14px 0 8px;color:var(--mute)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:8px}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:-6px 0 4px}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:42px;min-width:56px;border:0;background:none;font-weight:700}.seg button.on{background:var(--ink);color:var(--bg)}
+.fgrp h4{margin:16px 0 8px;font-size:14px;color:var(--mute)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.fbtn{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:64px}
+.fbtn b{font-size:24px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:inherit}
+.fbtn small{font:600 12px/1.2 "Archivo",sans-serif;color:var(--mute)}
+.fbtn.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.empty2{text-align:center;padding:24px 0;color:var(--mute)}
+.help{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.help ol{margin:6px 0 10px;padding-left:22px}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+#toast button{margin-left:12px;background:none;border:0;color:var(--band);font-weight:800;min-height:32px}
+#toast.on{pointer-events:auto}
 /* Sheet */
 #scrim{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .2s;z-index:8}
 #sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;z-index:9;max-width:640px;margin:0 auto}
@@ -103,19 +125,24 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
 <body data-view="gallery">
 <header id="hdr">
   <div class="top">
-    <h1>Etiketten <small><span id="total">450</span> Vorlagen · für Niimbot D11, D110, D101</small></h1>
+    <h1>Etiketten <small><span id="total">450</span> Vorlagen · Niimbot D11/D110/D101</small></h1>
     <button class="pchip" id="pchip"><i></i><span id="pchipt">Drucker</span></button>
   </div>
   <div class="searchrow">
     <input id="search" type="search" placeholder="Suchen: Zimt, Kabel, Weihnachten …" aria-label="Vorlagen suchen">
-    <button class="btn dark" id="newbtn">+ Leer</button>
+    <button class="btn dark" id="newbtn">+ Neu</button>
   </div>
   <div id="cats" class="scroll"></div>
 </header>
 
 <main>
   <section id="gal">
-    <div class="bar"><span id="count"></span><button class="btn" id="lastbtn" hidden>Zuletzt bearbeitet</button></div>
+    <div id="help" class="help" hidden>
+      <b>So geht's</b>
+      <ol><li>Vorlage antippen</li><li>Text ändern – Schrift, Symbol, Rahmen in den Reitern</li><li>Unten auf <b>Drucken</b> – beim ersten Mal den Drucker auswählen</li></ol>
+      <button class="btn" id="helpok">Verstanden</button>
+    </div>
+    <div class="bar"><span id="count"></span><span class="row" style="gap:8px"><button class="btn sm" id="rollbtn"></button><button class="btn sm" id="lastbtn" hidden>Zuletzt</button></span></div>
     <div id="grid"></div>
   </section>
 
@@ -124,28 +151,42 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
     <div class="stage"><div class="stagein">
       <div id="pv"></div>
       <div class="pvinfo"><span id="pvnote"></span><span id="pvdim"></span></div>
+      <nav class="tabs" id="tabs" role="tablist">
+        <button data-tab="text">Text</button><button data-tab="font">Schrift</button><button data-tab="icon">Symbol</button><button data-tab="lay">Aufbau</button><button data-tab="frame">Rahmen</button><button data-tab="more">Größe</button>
+      </nav>
     </div></div>
     <div class="ed">
-      <div class="grp"><div id="fields"></div>
+      <div class="pane" data-pane="text">
+        <div id="fields"></div>
+        <h3>Automatisch einfügen</h3>
         <div id="tokens" class="wrap" aria-label="Platzhalter einfügen">
-          <button class="chip" data-tok="{datum}">+ Heute</button><button class="chip" data-tok="{datum+3}">+ in 3 Tagen</button><button class="chip" data-tok="{datum+7}">+ in 1 Woche</button><button class="chip" data-tok="{datum+3M}">+ in 3 Monaten</button><button class="chip" data-tok="{datum+1J}">+ in 1 Jahr</button><button class="chip" data-tok="{nr}">+ Nummer</button>
+          <button class="chip" data-tok="{datum}">Heute</button><button class="chip" data-tok="{datum+3}">in 3 Tagen</button><button class="chip" data-tok="{datum+7}">in 1 Woche</button><button class="chip" data-tok="{datum+1M}">in 1 Monat</button><button class="chip" data-tok="{datum+3M}">in 3 Monaten</button><button class="chip" data-tok="{datum+1J}">in 1 Jahr</button><button class="chip" data-tok="{nr}">Nummer 1, 2, 3 …</button>
         </div>
-        <p class="hint">Mehrere Zeilen: einfach Enter drücken. Platzhalter wie {datum+5} werden beim Drucken mit dem echten Datum ersetzt.</p>
+        <p class="hint">Neue Zeile mit Enter. „Heute“ fügt {datum} ein – beim Drucken steht dort das echte Datum.</p>
       </div>
-      <div class="grp"><h3>Größe der Etiketten (Breite × Länge)</h3><select id="size"></select></div>
-      <div class="grp"><h3>Aufbau</h3><div id="lay" class="opts scroll"></div></div>
-      <div class="grp" id="iconbox"><h3>Symbol</h3><div id="igroups" class="scroll" style="display:flex;gap:8px;margin-bottom:8px"></div><div id="icons"></div></div>
-      <div class="grp"><h3>Schrift</h3><div id="fonts" class="wrap"></div></div>
-      <div class="grp"><h3>Rahmen</h3><div id="frames" class="opts scroll"></div><h3 style="margin-top:14px">Stil</h3>
-        <div class="row"><div id="align" class="wrap"></div><label class="tog"><input type="checkbox" id="inv"> Weiß auf Schwarz</label></div>
-        <label class="fld" style="margin-top:8px"><span>Textgröße</span><input type="range" id="fs" min="40" max="100" step="5"></label>
+      <div class="pane" data-pane="font">
+        <label class="fld"><span>Schriftdicke: <b id="wtname"></b></span><input type="range" id="wt" min="0" max="1" step="1"></label>
+        <div class="scale"><span>dünn</span><span>extra fett</span></div>
+        <p class="hint" id="wthint"></p>
+        <label class="fld"><span>Textgröße: <b id="fsname"></b></span><input type="range" id="fs" min="40" max="100" step="5"></label>
+        <div class="row"><div id="align" class="seg"></div><label class="tog"><input type="checkbox" id="inv"> Weiß auf Schwarz</label></div>
+        <div id="fonts"></div>
       </div>
-      <div class="grp"><h3>Anzahl</h3>
-        <div class="row"><div class="step"><button data-st="-1" aria-label="weniger">−</button><input type="number" id="copies" min="1" max="99" aria-label="Kopien"><button data-st="1" aria-label="mehr">+</button></div><span>Kopien je Etikett</span></div>
-        <label class="tog"><input type="checkbox" id="seq"> Fortlaufend nummerieren ({nr})</label>
-        <div class="row" id="seqbox"><span>von</span><input type="number" class="num" id="nfrom" min="0"><span>bis</span><input type="number" class="num" id="nto" min="0"></div>
+      <div class="pane" data-pane="icon">
+        <div id="iconbox"><div id="igroups" class="scroll" style="display:flex;gap:8px;margin-bottom:10px"></div><div id="icons"></div></div>
+        <div id="noicon" class="empty2"><p>Dieser Aufbau hat kein Symbol.</p><button class="btn pri" id="addicon">Symbol hinzufügen</button></div>
       </div>
-      <div class="grp row"><button class="btn" id="savebtn">Als Vorlage speichern</button><button class="btn" id="pngbtn">Als Bild (PNG)</button></div>
+      <div class="pane" data-pane="lay"><div id="lay" class="opts"></div></div>
+      <div class="pane" data-pane="frame"><div id="frames" class="opts"></div></div>
+      <div class="pane" data-pane="more">
+        <div class="grp"><h3>Etikettengröße (Breite × Länge)</h3><select id="size"></select><p class="hint">Wird als deine Rollengröße gemerkt – alle Vorlagen öffnen sich dann in dieser Größe.</p></div>
+        <div class="grp"><h3>Anzahl</h3>
+          <div class="row"><div class="step"><button data-st="-1" aria-label="weniger">−</button><input type="number" id="copies" min="1" max="99" aria-label="Kopien"><button data-st="1" aria-label="mehr">+</button></div><span>Kopien</span></div>
+          <label class="tog"><input type="checkbox" id="seq"> Fortlaufend nummerieren</label>
+          <div class="row" id="seqbox"><span>von</span><input type="number" class="num" id="nfrom" min="0"><span>bis</span><input type="number" class="num" id="nto" min="0"></div>
+        </div>
+        <div class="grp row"><button class="btn" id="savebtn">Als eigene Vorlage speichern</button><button class="btn" id="pngbtn">Als Bild (PNG)</button></div>
+      </div>
     </div>
     <div class="dock"><div class="dockin" style="position:relative"><span id="prog"></span><button class="btn" id="pchip2" onclick="document.getElementById('pchip').click()">Drucker</button><button class="btn pri" id="printbtn">Drucken</button></div></div>
   </section>
@@ -157,6 +198,7 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
   <div class="stat"><span id="pdot"></span><span id="pstat">Nicht verbunden</span></div>
   <div class="row"><button class="btn pri" id="connect">Verbinden</button><button class="btn" id="disconnect">Trennen</button></div>
   <p class="hint">Drucker einschalten, Bluetooth am Handy an. Im Auswahlfenster deinen Drucker (z. B. „D110-…“) antippen. Nicht vorher in den Android-Bluetooth-Einstellungen koppeln – und die offizielle Niimbot-App schließen, sonst blockiert sie die Verbindung.</p>
+  <div class="grp"><h3>Meine Etiketten-Rolle</h3><select id="roll"></select><p class="hint" id="rollhint">Alle Vorlagen werden in dieser Größe angezeigt und gedruckt.</p></div>
   <div class="grp"><h3>Druckdichte (Schwärze): <span id="dval"></span></h3><input type="range" id="density" min="1" max="5" step="1"></div>
   <label class="tog"><input type="checkbox" id="flip"> Druck steht auf dem Kopf → um 180° drehen</label>
   <details><summary>Erweitert</summary>
